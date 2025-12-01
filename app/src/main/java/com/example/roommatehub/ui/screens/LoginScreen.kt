@@ -2,6 +2,8 @@ package com.example.roommatehub.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -20,7 +22,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import com.example.roommatehub.utils.Screens
+import androidx.compose.ui.text.font.FontWeight
+import com.example.roommatehub.utils.MAX_PASS_LENGTH
+import com.example.roommatehub.utils.MAX_USERNAME_LENGTH
 
 @Composable
 fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
@@ -47,20 +53,50 @@ fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
         {
             TextField(
                 value = user,
-                onValueChange = { user = it },
-                placeholder = { Text("Usuário") },
-
-                )
+                onValueChange = { newValue ->
+                    if(newValue.length <= MAX_USERNAME_LENGTH)
+                    {
+                        user = newValue
+                    }
+                },
+                placeholder = { Text("Usuário") }
+            )
+            Text(
+                text = "${user.length}/$MAX_USERNAME_LENGTH",
+                style = MaterialTheme.typography.bodySmall,
+                color = if(user.length == MAX_USERNAME_LENGTH) Color.Red else Color.Gray,
+                fontWeight = if(user.length == MAX_USERNAME_LENGTH) FontWeight.Bold else FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.End).padding(end = 70.dp)
+            )
             TextField(
                 value = password,
-                onValueChange = { password = it },
+                onValueChange = { newValue ->
+                    if(newValue.length <= MAX_PASS_LENGTH)
+                    {
+                        password = newValue
+                    }
+                },
                 placeholder = { Text(text = "Senha") },
                 modifier = Modifier.padding(top = 10.dp)
-
             )
-            TextButton(modifier = Modifier.padding(start = 170.dp).size(width = 160.dp, height = 35.dp), onClick = { navController.navigate(Screens.RECOVERY_PASSWORD_REQUEST_SCREEN)})
+            Text(
+                text = "${password.length}/$MAX_PASS_LENGTH",
+                style = MaterialTheme.typography.bodySmall,
+                color = if(password.length == MAX_PASS_LENGTH) Color.Red else Color.Gray,
+                fontWeight = if(password.length == MAX_PASS_LENGTH) FontWeight.Bold else FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.End).padding(end = 70.dp)
+            )
+            TextButton(modifier = Modifier
+                .padding(start = 170.dp)
+                .size(width = 135.dp, height = 30.dp),
+                onClick = { navController.navigate(Screens.RECOVERY_PASSWORD_REQUEST_SCREEN)},
+                contentPadding = PaddingValues(start = 15.dp, top = 5.dp)
+            )
             {
-                Text("Recuperar senha")
+                Text(
+                    modifier = Modifier.fillMaxSize(),
+                    text = "Recuperar senha",
+                )
             }
             Button(onClick = {navController.navigate(Screens.OWNER_MAIN_SCREEN)})
             {

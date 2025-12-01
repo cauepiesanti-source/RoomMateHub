@@ -244,7 +244,7 @@ fun OwnerMainScreen( navController: NavController, modifier: Modifier = Modifier
                         OwnerListingsFeed(listingList)
                     }
                     2 -> {
-
+                        OwnerConfirmationScreen(navController)
                     }
 
                 }

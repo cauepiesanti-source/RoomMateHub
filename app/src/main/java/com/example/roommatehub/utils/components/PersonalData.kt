@@ -28,6 +28,8 @@ import com.example.roommatehub.utils.opcoes_contato
 import com.example.roommatehub.utils.opcoes_sexo
 import com.example.roommatehub.utils.personalDataLabels
 
+
+
 typealias Set_exp_cont = (Boolean) -> Unit
 typealias Set_exp_sex = (Boolean) -> Unit
 typealias Set_sel_cont = (String) -> Unit

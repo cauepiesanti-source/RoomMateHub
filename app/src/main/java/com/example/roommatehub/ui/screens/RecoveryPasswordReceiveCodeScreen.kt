@@ -14,14 +14,21 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import com.example.roommatehub.utils.MAX_RECEIVE_CODE_LENGTH
 import com.example.roommatehub.utils.Screens
 
 @Composable
@@ -42,11 +49,27 @@ fun RecoveryPasswordReceiveCodeScreen( navController: NavController, modifier: M
         {
             TextField(
                 value = recoveryCode,
-                onValueChange = { recoveryCode = it },
-                placeholder = { Text(text = "Código recebido") }
+                onValueChange = { newValue ->
+                    if(newValue.all{it.isDigit()} && newValue.length <= MAX_RECEIVE_CODE_LENGTH)
+                    {
+                        recoveryCode = newValue
+                    }
+                },
+                placeholder = { Text(text = "Código recebido") },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done
+                )
 
             )
-            Button(modifier = Modifier.padding(top = 20.dp), onClick = {navController.navigate(Screens.RECOVERY_PASSWORD_NEW_PASSWORD_SCREEN)})
+            Text(
+                text = "${recoveryCode.length}/$MAX_RECEIVE_CODE_LENGTH",
+                style = MaterialTheme.typography.bodySmall,
+                color = if(recoveryCode.length == MAX_RECEIVE_CODE_LENGTH) Color.Red else Color.Gray,
+                fontWeight = if(recoveryCode.length == MAX_RECEIVE_CODE_LENGTH) FontWeight.Bold else FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.End).padding(end = 70.dp)
+            )
+            Button(modifier = Modifier.padding(top = 5.dp), onClick = {navController.navigate(Screens.RECOVERY_PASSWORD_NEW_PASSWORD_SCREEN)})
             {
                 Text("Confirmar")
             }

@@ -101,7 +101,10 @@ fun AppNavHost() {
         {
             OwnerEditListingScreen(navController = navController)
         }
-
+        composable(Screens.OWNER_CONFIRMATION_SCREEN)
+        {
+            OwnerConfirmationScreen(navController = navController)
+        }
 
         //Fazer inclusão e lógica das rotas e mudança de telas --> Passar parâmetros e funções de lambda
 

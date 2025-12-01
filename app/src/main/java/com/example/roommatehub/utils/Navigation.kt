@@ -21,6 +21,8 @@ object Screens  {
     const val OWNER_CREATE_LISTING_SCREEN = "OwnerCreateListingScreen"
 
     const val OWNER_EDIT_LISTING_SCREEN = "OwnerEditListingScreen"
+
+    const val OWNER_CONFIRMATION_SCREEN = "OwnerConfirmationScreen"
 }
 
 object Routes {

@@ -13,6 +13,12 @@ const val MAX_IMAGES = 8
 
 const val QTD_FILEDS_HIDDEN = 2
 
+const val MAX_PASS_LENGTH = 15
+const val MAX_USERNAME_LENGTH = 15
+const val MAX_EMAIL_ADD_LENGTH = 100
+const val MAX_RECEIVE_CODE_LENGTH = 4
+
+
 
 //-------ESTRUTURAS DE DADOS--------//
 data class ButtonData(
@@ -38,17 +44,19 @@ val buttonItems = listOf(
     )
 )
 val listingData = listOf(
-    Pair("Detalhes do imóvel",listOf(
-        "Cidade",
-        "Bairro",
-        "Metragem"
-    )
+    Pair("Detalhes do imóvel",
+        listOf(
+            "Cidade",
+            "Bairro",
+            "Metragem"
+        )
     ),
-    Pair("Detalhes do Anunciante",listOf(
-        "Nome",
-        "Idade",
-        "Sexo"
-    )
+    Pair("Detalhes do Anunciante",
+            listOf(
+            "Nome",
+            "Idade",
+            "Sexo"
+        )
     )
 )
 val colors = mapOf(

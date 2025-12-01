@@ -17,16 +17,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import com.example.roommatehub.utils.MAX_EMAIL_ADD_LENGTH
 import com.example.roommatehub.utils.Screens
+
+fun validateEmailAdd(email_add: String):Boolean {
+
+    val regex = "[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}".toRegex()
+    return regex.matches(email_add)
+}
 
 @Composable
 fun RecoveryPasswordRequestScreen( navController: NavController, modifier: Modifier = Modifier) {
     var email by remember { mutableStateOf(value = "") }
+    var counterMsg by remember{mutableStateOf("${email.length}/$MAX_EMAIL_ADD_LENGTH")}
     Column(
         modifier = modifier.fillMaxSize(),
     )
@@ -42,11 +53,38 @@ fun RecoveryPasswordRequestScreen( navController: NavController, modifier: Modif
         {
             TextField(
                 value = email,
-                onValueChange = { email = it },
+                onValueChange = { newValue ->
+                    if(newValue.length <= MAX_EMAIL_ADD_LENGTH)
+                    {
+                        email = newValue
+                    }
+                },
                 placeholder = { Text(text = "email") }
 
             )
-            Button(modifier = Modifier.padding(top = 20.dp), onClick = {navController.navigate(Screens.RECOVERY_PASSWORD_RECEIVE_CODE_SCREEN)})
+            Text(
+                text = counterMsg,
+                style = MaterialTheme.typography.bodySmall,
+                // Rever quando deve realmente ficar vermelho
+                color = if((email.length == MAX_EMAIL_ADD_LENGTH) || !validateEmailAdd(email)) Color.Red else Color.Gray,
+                fontWeight = if(email.length == MAX_EMAIL_ADD_LENGTH) FontWeight.Bold else FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.End).padding(end = 70.dp)
+            )
+            Button(
+                modifier = Modifier
+                    .padding(top = 10.dp),
+                onClick = {
+                    if(validateEmailAdd(email))
+                    {
+                        navController.navigate(Screens.RECOVERY_PASSWORD_RECEIVE_CODE_SCREEN)
+                    }
+                    else
+                    {
+                        // Trocar o estado depois de um tempo ou quando voltar a adigitar
+                        counterMsg = "Endereço de email inválido"
+                    }
+                }
+            )
             {
                 Text("Receber código")
             }

@@ -18,6 +18,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import com.example.roommatehub.utils.MAX_PASS_LENGTH
+import com.example.roommatehub.utils.MAX_RECEIVE_CODE_LENGTH
 import com.example.roommatehub.utils.Screens
 
 @Composable
@@ -45,18 +49,51 @@ fun RecoveryPasswordNewPasswordScreen( navController: NavController, modifier: M
         {
             TextField(
                 value = newPassword,
-                onValueChange = { newPassword = it },
+                onValueChange = { newValue ->
+                    if(newValue.length <= MAX_PASS_LENGTH)
+                    {
+                        newPassword = newValue
+                    }
+                },
                 placeholder = { Text("Digite a nova senha") },
 
-                )
+            )
+            Text(
+                text = "${newPassword.length}/$MAX_PASS_LENGTH",
+                style = MaterialTheme.typography.bodySmall,
+                color = if(newPassword.length == MAX_PASS_LENGTH) Color.Red else Color.Gray,
+                fontWeight = if(newPassword.length == MAX_PASS_LENGTH) FontWeight.Bold else FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.End).padding(end = 70.dp)
+            )
             TextField(
                 value = newPasswordConfirmed,
-                onValueChange = { newPasswordConfirmed = it },
+                onValueChange = { newValue ->
+                    if(newValue.length <= MAX_PASS_LENGTH)
+                    {
+                        newPasswordConfirmed = newValue
+                    }
+                },
                 placeholder = { Text(text = "Confirme a nova senha") },
                 modifier = Modifier.padding(top = 10.dp)
 
             )
-            Button(modifier = Modifier.padding(top = 20.dp),onClick = {navController.navigate(Screens.LOGIN_SCREEN)})
+            Text(
+                text = if((newPassword != newPasswordConfirmed) && (newPasswordConfirmed.length >= newPassword.length)) "Senhas não coincidem" else "${newPasswordConfirmed.length}/$MAX_PASS_LENGTH",
+                style = MaterialTheme.typography.bodySmall,
+                color = if((newPassword != newPasswordConfirmed) && (newPasswordConfirmed.length >= newPassword.length)) Color.Red else Color.Gray,
+                fontWeight = if(newPasswordConfirmed.length == MAX_PASS_LENGTH) FontWeight.Bold else FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.End).padding(end = 70.dp)
+            )
+            Button(
+                modifier = Modifier
+                    .padding(top = 20.dp),
+                onClick = {
+                    if(newPassword == newPasswordConfirmed)
+                    {
+                        navController.navigate(Screens.LOGIN_SCREEN)
+                    }
+                }
+            )
             {
                 Text("Confirmar Alteração")
             }
