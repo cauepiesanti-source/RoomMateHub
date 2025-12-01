@@ -1,6 +1,8 @@
 package com.example.roommatehub.ui.screens
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.roommatehub.ui.theme.RoomMateHubTheme
@@ -17,12 +18,15 @@ import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.*
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import com.example.roommatehub.R
 import kotlinx.coroutines.launch
 import com.example.roommatehub.utils.Screens
@@ -58,6 +62,40 @@ private val listingDataValues  = Pair(
 private val listing = ListingDataClass(images,listingDataValues)
 private val listingList = listOf(listing,listing,listing,listing,listing)
 
+@Composable
+fun ConfirmationDialog(
+onDismiss: () -> Unit,
+onConfirm: () -> Unit
+)
+{
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {Text("Sair da Conta")},
+        text = {Text("Deseja realmente sair da conta?")},
+        confirmButton = {
+            Button(
+                onClick = {
+                    onConfirm()
+                    onDismiss() // fecha o diálogo
+                }
+            )
+            {
+                Text("Sim")
+            }
+        },
+        dismissButton = {
+            OutlinedButton(
+                onClick = {
+                    onDismiss() // fecha o diálogo
+                }
+            )
+            {
+                Text("Não")
+            }
+        }
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class) // Anotação adicionada aqui!
 @Composable
 fun OwnerMainScreen( navController: NavController, modifier: Modifier = Modifier) {
@@ -67,6 +105,7 @@ fun OwnerMainScreen( navController: NavController, modifier: Modifier = Modifier
     val options = listOf("Meus anúncios", "Anúncios", "Confirmações")
     val startSubScreen = 0
     val currSubScreen = remember {mutableStateOf(startSubScreen)}
+    val showAlertDialog = remember {mutableStateOf(false)}
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -80,36 +119,80 @@ fun OwnerMainScreen( navController: NavController, modifier: Modifier = Modifier
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "Menu",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(bottom = 20.dp)
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween
+                )
+                {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Menu",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(bottom = 20.dp)
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        options.forEachIndexed{ index, optionText ->
+                            Button(
+
+                                onClick = {
+                                    currSubScreen.value = index
+                                    scope.launch {
+                                        drawerState.close()
+                                    }
+
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            {
+                                Text(optionText)
+                            }
+                            if (index < options.lastIndex){
+                                Spacer(modifier = Modifier.height(8.dp))
+                            }
+                        }
+                    }
+                    Button(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.Red
+                        ),
+                        onClick =
+                            {
+                                showAlertDialog.value = true
+                                // Mostrar o alert: Deseja realmente sair da conta?
+                            }
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    options.forEachIndexed{ index, optionText ->
-                        Button(
-
-                            onClick = {
-                                currSubScreen.value = index
-                                scope.launch {
-                                    drawerState.close()
-                                }
-
-                            },
-                            modifier = Modifier.fillMaxWidth()
+                    {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
                         )
                         {
-                            Text(optionText)
+                            Text(modifier=Modifier,
+                                text="Sair da conta")
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Logout,
+                                contentDescription = "Sair da conta"
+                            )
                         }
-                        if (index < options.lastIndex){
-                            Spacer(modifier = Modifier.height(8.dp))
-                        }
-
-
                     }
                 }
+            }
+            if (showAlertDialog.value)
+            {
+                ConfirmationDialog(
+                    onDismiss = {
+                        showAlertDialog.value = false
+                    },
+                    onConfirm = {
+                        // Lógica de salvamento do Banco de dados
+                    }
+                )
             }
         }
     ) {
@@ -143,13 +226,7 @@ fun OwnerMainScreen( navController: NavController, modifier: Modifier = Modifier
                             )
                         }
                     }
-
-
-
-
                 )
-
-
             }
         ) { paddingValues ->
             Box(

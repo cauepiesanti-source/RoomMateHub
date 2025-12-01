@@ -2,15 +2,10 @@
 
 package com.example.roommatehub.ui.screens
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
@@ -26,21 +21,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import com.example.roommatehub.utils.Screens
-import com.example.roommatehub.
+import com.example.roommatehub.utils.*
+import com.example.roommatehub.utils.components.*
 
 
 @Composable
@@ -48,49 +38,32 @@ import com.example.roommatehub.
 // Editar o construtor para receber uma rota e agir de acordo
 fun OwnerEditPersonalDataScreen( navController: NavController, modifier: Modifier = Modifier) {
 
-    var expanded_contato by remember { mutableStateOf(false) }
-    var expanded_sexo by remember { mutableStateOf(false) }
-    val opcoes_contato = listOf("Email", "Telefone", "WhatsApp")
-    val opcoes_sexo = listOf("Masculino", "Feminino", "Outro")
-    var selecionado_contato by remember { mutableStateOf("") }
-    var selecionado_sexo by remember { mutableStateOf("") }
+    var exp_cont by remember { mutableStateOf(false) }
+    var exp_sex by remember { mutableStateOf(false) }
+    var sel_cont by remember { mutableStateOf("") }
+    var sel_sex by remember { mutableStateOf("") }
 
-    val personalDataLabels = listOf(
-        "Nome",
-        "Sobrenome",
-        "CPF",
-        "RG",
-        "Data de Nascimento",
-        "Email",
-        "Telefone"
-    )
-
-    val propertyDataLabels = listOf(
-        "Nome do Edifício",
-        "CEP",
-        "Estado",
-        "Cidade",
-        "Bairro",
-        "Rua",
-        "Número",
-        "Complemento",
-        "Metragem",
-        "Valor do aluguel",
-        "Valor do condomínio",
-        "Valor do IPTU",
-        "Idade do imóvel",
-        "Vagas de garagem",
-        "Número de quartos",
-        "Número de banheiros"
-    )
-
-    //Campos selecionáveis: Sexo, Vagas de garagem, Número de quartos, Número de banheiros,
-    //Idade do prédio
 
     // Lista de estados para cada campo
-    val personalDataValues = remember { personalDataLabels.map { mutableStateOf("") } }
-    val propertyDataValues = remember { propertyDataLabels.map { mutableStateOf("") } }
-    var descricao by remember { mutableStateOf("") }
+    val pers_data_val = remember { personalDataLabels.map { mutableStateOf("") } }
+
+    //Implementação das funções
+
+    val set_exp_cont: Set_exp_cont = { newExpCont ->
+        exp_cont = newExpCont
+    }
+    val set_exp_sex: Set_exp_sex = { newExpSex ->
+        exp_sex = newExpSex
+    }
+    val set_sel_cont: Set_sel_cont = { newCont ->
+        sel_cont = newCont
+    }
+    val set_sel_sex: Set_sel_sex = { newSex ->
+        sel_sex = newSex
+    }
+    val set_pers_data_val : Set_pers_data_val = { index, newValue ->
+        pers_data_val[index].value = newValue
+    }
 
 
     Column(
@@ -111,9 +84,19 @@ fun OwnerEditPersonalDataScreen( navController: NavController, modifier: Modifie
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-
-
-
+            fillPersonalData(
+                navController = navController,
+                exp_cont = exp_cont,
+                exp_sex = exp_sex,
+                sel_cont = sel_cont,
+                sel_sex = sel_sex,
+                pers_data_val = pers_data_val,
+                set_exp_cont = set_exp_cont,
+                set_exp_sex = set_exp_sex,
+                set_sel_cont = set_sel_cont,
+                set_sel_sex = set_sel_sex,
+                set_pers_data_val = set_pers_data_val
+            )
             item {
                 Button(
                     onClick = {
@@ -124,18 +107,7 @@ fun OwnerEditPersonalDataScreen( navController: NavController, modifier: Modifie
                 ) {
                     Text("Confirmar Alterações")
                 }
-                Button(
-                    onClick = {
-                        //Fazer lógica para limpar todos os campos
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Red
 
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Limpar")
-                }
             }
 
 

@@ -340,7 +340,7 @@ fun Listing ( images: List<Pair<Int,String>>, listingDataValues: Pair<List<Strin
                     Row(
                         modifier = Modifier.fillMaxSize(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)
                     )
                     {
                         if (showingAllInfo == 0) // "+" Mostrar tudo
@@ -678,25 +678,30 @@ fun OwnerMyListingsFeed(
     )
     {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                Arrangement.End
+            Button(
+                onClick = {
+                    navController.navigate(Screens.OWNER_CREATE_LISTING_SCREEN)
+                },
+                modifier = Modifier.fillParentMaxWidth()
+                    .wrapContentWidth(Alignment.End)
+                    .width(130.dp)
+                    .height(50.dp),
+
             )
             {
-                IconButton(
-                    modifier = Modifier.size(48.dp) // tamanho do botão
-                    .background(
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = CircleShape
-                    ),
-                    onClick = {
-                        navController.navigate(Screens.OWNER_CREATE_LISTING_SCREEN)
-                    }
-                ) {
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)
+                )
+                {
+                    Text(
+                        modifier = Modifier,
+                        text = "Anunciar"
+                    )
                     Icon(
                         imageVector = Icons.Filled.Add,
-                        contentDescription = "Criar anúncio",
-                        tint = Color.White
+                        contentDescription = "Criar anúncio"
                     )
                 }
             }

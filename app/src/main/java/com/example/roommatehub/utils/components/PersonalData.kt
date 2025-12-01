@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -19,6 +21,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.roommatehub.utils.opcoes_contato
@@ -179,6 +182,30 @@ fun LazyListScope.fillPersonalData(
                     )
                 }
             }
+
+        }
+    }
+    item{
+        Button(
+            onClick = {
+
+                for (i in 0 until pers_data_val.size)
+                {
+                    set_pers_data_val(i, "")
+                }
+                set_exp_cont(false)
+                set_exp_sex(false)
+                set_sel_cont("")
+                set_sel_sex("")
+
+            },
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color.Red
+
+            ),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Limpar")
         }
     }
 }
