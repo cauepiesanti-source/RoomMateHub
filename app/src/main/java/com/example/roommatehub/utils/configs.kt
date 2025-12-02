@@ -18,6 +18,15 @@ const val MAX_USERNAME_LENGTH = 15
 const val MAX_EMAIL_ADD_LENGTH = 100
 const val MAX_RECEIVE_CODE_LENGTH = 4
 
+const val MAX_NAME_LENGTH = 30
+
+const val MAX_LAST_NAME_LENGTH = 50
+
+const val CPF_LENGTH = 11
+
+const val BIRTH_DATE_LENGTH = 8
+
+
 
 
 //-------ESTRUTURAS DE DADOS--------//
@@ -87,7 +96,6 @@ val personalDataLabels = listOf(
     "Nome",
     "Sobrenome",
     "CPF",
-    "RG",
     "Data de Nascimento",
     "Email",
     "Telefone"
@@ -96,3 +104,13 @@ val personalDataLabels = listOf(
 val opcoes_contato = listOf("Email", "Telefone", "WhatsApp")
 
 val opcoes_sexo = listOf("Masculino", "Feminino", "Outro")
+
+//------FUNÇÕES DE VALIDAÇÃO---------//
+
+fun validateEmailAdd(email_add: String):Boolean {
+
+    //----------VALIDAR SE O EMAIL ESTÁ CADASTRADO A UMA CONTA--------//
+
+    val regex = "[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}".toRegex()
+    return regex.matches(email_add)
+}

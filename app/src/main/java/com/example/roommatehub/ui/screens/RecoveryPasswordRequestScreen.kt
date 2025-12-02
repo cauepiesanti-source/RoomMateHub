@@ -28,12 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import com.example.roommatehub.utils.MAX_EMAIL_ADD_LENGTH
 import com.example.roommatehub.utils.Screens
-
-fun validateEmailAdd(email_add: String):Boolean {
-
-    val regex = "[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}".toRegex()
-    return regex.matches(email_add)
-}
+import com.example.roommatehub.utils.validateEmailAdd
 
 @Composable
 fun RecoveryPasswordRequestScreen( navController: NavController, modifier: Modifier = Modifier) {
