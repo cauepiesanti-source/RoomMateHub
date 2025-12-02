@@ -52,6 +52,17 @@ fun LazyListScope.fillPersonalData(
 )
 {
 
+    /*
+        Adicionar Text de contagem de caracteres em: Nome, Sobrenome e email
+        Adicionar text vazio aos demais (inclusive nos dropmenus) para indicar possível falha na confirmação
+        Passar por todos os "estados" de verificação (de cada campo) no botão de coonfirmação
+        Limpar os "estados" de verificação após clicar em um dos botões (seguinte ou limpar)
+        Usar o próprio pers_data_val[i].value.size para verificar o tamanho
+        Usar expressões regulares para CPF, RG, Data de nascimento, email e Telefone?
+        Ou formatar em tempo real (CPF,RG,Data de nascimento, telefone) e só verifica o tamanho?
+
+     */
+
     item{
         Text(text = "Informações Pessoais")
     }
@@ -62,7 +73,9 @@ fun LazyListScope.fillPersonalData(
         if (label != "Email" && label != "Telefone") { // Ajuste conforme a lista original, ou seja, todos antes de "Email"
             TextField(
                 value = pers_data_val[i].value,
-                onValueChange = { newValue -> set_pers_data_val(i,newValue) },
+                onValueChange = { newValue ->
+                    set_pers_data_val(i,newValue)
+                },
                 label = { Text(label) },
                 modifier = Modifier
                     .fillMaxWidth()

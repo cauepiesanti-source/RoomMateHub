@@ -31,9 +31,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.example.roommatehub.utils.MAX_RECEIVE_CODE_LENGTH
 import com.example.roommatehub.utils.Screens
 
+fun validateCode(code: String):Boolean
+{
+    //Implementar lógica de validação BD
+    return true
+}
+
 @Composable
 fun RecoveryPasswordReceiveCodeScreen( navController: NavController, modifier: Modifier = Modifier) {
     var recoveryCode by remember { mutableStateOf(value = "") }
+    var failed by remember { mutableStateOf(false) }
     Column(
         modifier = modifier.fillMaxSize(),
     )
@@ -54,6 +61,7 @@ fun RecoveryPasswordReceiveCodeScreen( navController: NavController, modifier: M
                     {
                         recoveryCode = newValue
                     }
+                    failed = false
                 },
                 placeholder = { Text(text = "Código recebido") },
                 keyboardOptions = KeyboardOptions(
@@ -63,13 +71,28 @@ fun RecoveryPasswordReceiveCodeScreen( navController: NavController, modifier: M
 
             )
             Text(
-                text = "${recoveryCode.length}/$MAX_RECEIVE_CODE_LENGTH",
+                text = if (!failed) "${recoveryCode.length}/$MAX_RECEIVE_CODE_LENGTH" else "Código inválido",
                 style = MaterialTheme.typography.bodySmall,
-                color = if(recoveryCode.length == MAX_RECEIVE_CODE_LENGTH) Color.Red else Color.Gray,
-                fontWeight = if(recoveryCode.length == MAX_RECEIVE_CODE_LENGTH) FontWeight.Bold else FontWeight.SemiBold,
+                color = if((recoveryCode.length == MAX_RECEIVE_CODE_LENGTH) || failed) Color.Red else Color.Gray,
+                fontWeight = if(recoveryCode.length == MAX_RECEIVE_CODE_LENGTH || failed) FontWeight.Bold else FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.End).padding(end = 70.dp)
             )
-            Button(modifier = Modifier.padding(top = 5.dp), onClick = {navController.navigate(Screens.RECOVERY_PASSWORD_NEW_PASSWORD_SCREEN)})
+            Button(
+                modifier = Modifier
+                    .padding(top = 5.dp),
+                onClick = {
+
+                    if(validateCode(recoveryCode))
+                    {
+                        navController.navigate(Screens.RECOVERY_PASSWORD_NEW_PASSWORD_SCREEN)
+                    }
+                    else
+                    {
+                        failed = true
+                    }
+                    
+                }
+            )
             {
                 Text("Confirmar")
             }

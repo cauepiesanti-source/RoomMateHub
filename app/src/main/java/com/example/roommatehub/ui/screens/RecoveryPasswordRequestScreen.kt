@@ -1,4 +1,5 @@
 package com.example.roommatehub.ui.screens
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,7 +38,7 @@ fun validateEmailAdd(email_add: String):Boolean {
 @Composable
 fun RecoveryPasswordRequestScreen( navController: NavController, modifier: Modifier = Modifier) {
     var email by remember { mutableStateOf(value = "") }
-    var counterMsg by remember{mutableStateOf("${email.length}/$MAX_EMAIL_ADD_LENGTH")}
+    var failed by remember {mutableStateOf(false)}
     Column(
         modifier = modifier.fillMaxSize(),
     )
@@ -58,16 +59,17 @@ fun RecoveryPasswordRequestScreen( navController: NavController, modifier: Modif
                     {
                         email = newValue
                     }
+                    failed = false
                 },
                 placeholder = { Text(text = "email") }
 
             )
             Text(
-                text = counterMsg,
+                text = if (!failed) "${email.length}/$MAX_EMAIL_ADD_LENGTH" else "Endereço de email inválido" ,
                 style = MaterialTheme.typography.bodySmall,
                 // Rever quando deve realmente ficar vermelho
-                color = if((email.length == MAX_EMAIL_ADD_LENGTH) || !validateEmailAdd(email)) Color.Red else Color.Gray,
-                fontWeight = if(email.length == MAX_EMAIL_ADD_LENGTH) FontWeight.Bold else FontWeight.SemiBold,
+                color = if((email.length == MAX_EMAIL_ADD_LENGTH) || failed) Color.Red else Color.Gray,
+                fontWeight = if(email.length == MAX_EMAIL_ADD_LENGTH || failed) FontWeight.Bold else FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.End).padding(end = 70.dp)
             )
             Button(
@@ -80,8 +82,8 @@ fun RecoveryPasswordRequestScreen( navController: NavController, modifier: Modif
                     }
                     else
                     {
-                        // Trocar o estado depois de um tempo ou quando voltar a adigitar
-                        counterMsg = "Endereço de email inválido"
+                        failed = true
+//                        counterMsg.value = "Endereço de email inválido"
                     }
                 }
             )

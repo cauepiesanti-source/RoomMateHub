@@ -28,11 +28,18 @@ import androidx.compose.ui.text.font.FontWeight
 import com.example.roommatehub.utils.MAX_PASS_LENGTH
 import com.example.roommatehub.utils.MAX_USERNAME_LENGTH
 
+fun validateLogin(username: String, password: String): Boolean
+{
+    // Implementar validação no BD
+    return true
+}
+
 @Composable
 fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
 
     var user by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var loginFailed by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -58,6 +65,7 @@ fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
                     {
                         user = newValue
                     }
+                    loginFailed = false
                 },
                 placeholder = { Text("Usuário") }
             )
@@ -75,15 +83,17 @@ fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
                     {
                         password = newValue
                     }
+
+                    loginFailed = false
                 },
                 placeholder = { Text(text = "Senha") },
                 modifier = Modifier.padding(top = 10.dp)
             )
             Text(
-                text = "${password.length}/$MAX_PASS_LENGTH",
+                text = if (!loginFailed) "${password.length}/$MAX_PASS_LENGTH" else "Usuário e/ou senha incorretos",
                 style = MaterialTheme.typography.bodySmall,
-                color = if(password.length == MAX_PASS_LENGTH) Color.Red else Color.Gray,
-                fontWeight = if(password.length == MAX_PASS_LENGTH) FontWeight.Bold else FontWeight.SemiBold,
+                color = if((password.length == MAX_PASS_LENGTH) || loginFailed) Color.Red else Color.Gray,
+                fontWeight = if(password.length == MAX_PASS_LENGTH || loginFailed) FontWeight.Bold else FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.End).padding(end = 70.dp)
             )
             TextButton(modifier = Modifier
@@ -98,7 +108,18 @@ fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
                     text = "Recuperar senha",
                 )
             }
-            Button(onClick = {navController.navigate(Screens.OWNER_MAIN_SCREEN)})
+            Button(
+                onClick = {
+                    if(validateLogin(user, password))
+                    {
+                        navController.navigate(Screens.OWNER_MAIN_SCREEN)
+                    }
+                    else
+                    {
+                        loginFailed = true
+                    }
+                }
+            )
             {
                 Text("Entrar")
             }
