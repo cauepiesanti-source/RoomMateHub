@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.*
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -33,6 +34,7 @@ import com.example.roommatehub.utils.Screens
 import com.example.roommatehub.utils.components.OwnerListingsFeed
 import com.example.roommatehub.utils.components.OwnerMyListingsFeed
 import com.example.roommatehub.utils.ListingDataClass
+import com.example.roommatehub.utils.components.DeleteListing
 
 //---------TESTE----------//
 private val images = listOf (
@@ -60,7 +62,7 @@ private val listingDataValues  = Pair(
     )
 )
 private val listing = ListingDataClass(images,listingDataValues)
-private val listingList = listOf(listing,listing,listing,listing,listing)
+//private val listingList = listOf(listing,listing,listing,listing,listing)
 
 @Composable
 fun ConfirmationDialog(
@@ -96,6 +98,8 @@ onConfirm: () -> Unit
     )
 }
 
+typealias DeleteListing = (id: Int) -> Unit
+
 @OptIn(ExperimentalMaterial3Api::class) // Anotação adicionada aqui!
 @Composable
 fun OwnerMainScreen( navController: NavController, modifier: Modifier = Modifier) {
@@ -106,6 +110,11 @@ fun OwnerMainScreen( navController: NavController, modifier: Modifier = Modifier
     val startSubScreen = 0
     val currSubScreen = remember {mutableStateOf(startSubScreen)}
     val showAlertDialog = remember {mutableStateOf(false)}
+    val listingList = remember { mutableStateListOf<ListingDataClass>(listing,listing,listing,listing,listing)}
+
+    val deleteListing: DeleteListing = { id ->
+        listingList.removeAt(id)
+    }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -191,6 +200,7 @@ fun OwnerMainScreen( navController: NavController, modifier: Modifier = Modifier
                     },
                     onConfirm = {
                         // Lógica de salvamento do Banco de dados
+                        navController.navigate(Screens.ENTRY_SCREEN)
                     }
                 )
             }
@@ -238,7 +248,7 @@ fun OwnerMainScreen( navController: NavController, modifier: Modifier = Modifier
             {
                 when(currSubScreen.value){
                     0 -> {
-                        OwnerMyListingsFeed(navController,listingList)
+                        OwnerMyListingsFeed(navController,listingList, deleteListing)
                     }
                     1 -> {
                         OwnerListingsFeed(listingList)

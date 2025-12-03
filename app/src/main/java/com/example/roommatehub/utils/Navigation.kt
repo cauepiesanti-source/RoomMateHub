@@ -1,6 +1,6 @@
 package com.example.roommatehub.utils
 
-object Screens  {
+object Screens {
 
     const val ENTRY_SCREEN = "EntryScreen"
     const val LOGIN_SCREEN = "LoginScreen"
@@ -17,12 +17,16 @@ object Screens  {
     const val TENANT_FILL_PERSONAL_DATA_SCREEN = "TenantFillPersonalDataScreen"
     const val TENANT_CREATE_ACCOUNT_SCREEN = "TenantCreateAccountScreen"
     const val TENANT_MAIN_SCREEN = "TenantMainScreen"
+    const val TENANT_EDIT_PERSONAL_DATA_SCREEN = "TenantEditPersonalDataScreen"
+
+//    const val TENANT_REQUESTS_SCREEN = "TenantRequestsScreen"
 
     const val OWNER_CREATE_LISTING_SCREEN = "OwnerCreateListingScreen"
 
     const val OWNER_EDIT_LISTING_SCREEN = "OwnerEditListingScreen"
 
-    const val OWNER_CONFIRMATION_SCREEN = "OwnerConfirmationScreen"
+//    const val OWNER_CONFIRMATION_SCREEN = "OwnerConfirmationScreen"
+
 }
 
 object Routes {

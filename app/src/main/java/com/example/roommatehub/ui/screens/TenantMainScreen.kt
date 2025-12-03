@@ -1,6 +1,8 @@
 package com.example.roommatehub.ui.screens
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +19,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.*
@@ -24,9 +27,44 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import com.example.roommatehub.R
+import com.example.roommatehub.utils.ListingDataClass
 import kotlinx.coroutines.launch
 import com.example.roommatehub.utils.Screens
+import com.example.roommatehub.utils.components.DeleteListing
+import com.example.roommatehub.utils.components.OwnerListingsFeed
+import com.example.roommatehub.utils.components.OwnerMyListingsFeed
+import com.example.roommatehub.utils.components.TenantListingsFeed
+
+private val images = listOf (
+    Pair(com.example.roommatehub.R.drawable.imagem_ap, "imagem_1"),
+    Pair(com.example.roommatehub.R.drawable.imagem_ap2, "imagem_2"),
+    Pair(com.example.roommatehub.R.drawable.imagem_ap3, "imagem_3"),
+    Pair(com.example.roommatehub.R.drawable.imagem_ap4, "imagem_4"),
+    Pair(com.example.roommatehub.R.drawable.imagem_ap2, "imagem_5"),
+    Pair(com.example.roommatehub.R.drawable.imagem_ap3, "imagem_6"),
+    Pair(com.example.roommatehub.R.drawable.imagem_ap4, "imagem_7"),
+    Pair(com.example.roommatehub.R.drawable.imagem_ap2, "imagem_8"),
+    Pair(com.example.roommatehub.R.drawable.imagem_ap3, "imagem_9"),
+    Pair(R.drawable.imagem_ap4, "imagem_10")
+)
+private val listingDataValues  = Pair(
+    listOf(
+        "Curitiba",
+        "Centro",
+        "135m²"
+    ),
+    listOf(
+        "Cauê Piesanti dos Santos",
+        "23",
+        "Masculino"
+    )
+)
+private val listing = ListingDataClass(images,listingDataValues)
+//private val listingList = listOf(listing,listing,listing,listing,listing)
 
 @OptIn(ExperimentalMaterial3Api::class) // Anotação adicionada aqui!
 @Composable
@@ -34,9 +72,15 @@ fun TenantMainScreen( navController: NavController, modifier: Modifier = Modifie
     // 1. Controle do estado do menu lateral (aberto/fechado)
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val options = listOf("Anúncios", "Solicitações")
-    var titleText by remember { mutableStateOf(options[0]) }
+    val options = listOf("Anúncios", "Confirmações")
+    val startSubScreen = 0
+    val currSubScreen = remember {mutableStateOf(startSubScreen)}
+    val showAlertDialog = remember {mutableStateOf(false)}
+    val listingList = remember { mutableStateListOf<ListingDataClass>(listing,listing,listing,listing,listing)}
 
+    val deleteListing: DeleteListing = { id ->
+        listingList.removeAt(id)
+    }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -50,44 +94,81 @@ fun TenantMainScreen( navController: NavController, modifier: Modifier = Modifie
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "Menu",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(bottom = 20.dp)
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween
+                )
+                {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Menu",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(bottom = 20.dp)
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        options.forEachIndexed{ index, optionText ->
+                            Button(
+
+                                onClick = {
+                                    currSubScreen.value = index
+                                    scope.launch {
+                                        drawerState.close()
+                                    }
+
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            {
+                                Text(optionText)
+                            }
+                            if (index < options.lastIndex){
+                                Spacer(modifier = Modifier.height(8.dp))
+                            }
+                        }
+                    }
+                    Button(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.Red
+                        ),
+                        onClick =
+                            {
+                                showAlertDialog.value = true
+                                // Mostrar o alert: Deseja realmente sair da conta?
+                            }
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    options.forEachIndexed{ index, optionText ->
-                        Button(
-
-                            onClick = {
-                                titleText = optionText
-                                scope.launch {
-                                    drawerState.close()
-                                }
-                                when(index) {
-                                    0 -> {
-
-                                    }
-                                    1 -> {
-
-                                    }
-
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
+                    {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
                         )
                         {
-                            Text(optionText)
+                            Text(modifier=Modifier,
+                                text="Sair da conta")
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Logout,
+                                contentDescription = "Sair da conta"
+                            )
                         }
-                        if (index < options.lastIndex){
-                            Spacer(modifier = Modifier.height(8.dp))
-                        }
-
-
                     }
                 }
+            }
+            if (showAlertDialog.value)
+            {
+                ConfirmationDialog(
+                    onDismiss = {
+                        showAlertDialog.value = false
+                    },
+                    onConfirm = {
+                        // Lógica de salvamento do Banco de dados
+                        navController.navigate(Screens.ENTRY_SCREEN)
+                    }
+                )
             }
         }
     ) {
@@ -95,7 +176,7 @@ fun TenantMainScreen( navController: NavController, modifier: Modifier = Modifie
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text(text = titleText) },
+                    title = { Text(text = options[currSubScreen.value]) },
                     navigationIcon = {
                         IconButton(onClick = {
                             scope.launch {
@@ -112,7 +193,7 @@ fun TenantMainScreen( navController: NavController, modifier: Modifier = Modifie
                     },
                     actions = {
                         IconButton(onClick = {
-                            // Ação ao clicar no ícone
+                            navController.navigate(Screens.TENANT_EDIT_PERSONAL_DATA_SCREEN)
                             println("Ícone de Usuário Clicado!")
                         }) {
                             Icon(
@@ -121,13 +202,7 @@ fun TenantMainScreen( navController: NavController, modifier: Modifier = Modifie
                             )
                         }
                     }
-
-
-
-
                 )
-
-
             }
         ) { paddingValues ->
             Box(
@@ -135,21 +210,21 @@ fun TenantMainScreen( navController: NavController, modifier: Modifier = Modifie
                     .fillMaxSize()
                     .padding(paddingValues),
                 contentAlignment = Alignment.Center
-            ) {
-                Text("Conteúdo da tela atual")
+            )
+            {
+                when(currSubScreen.value){
+                    0 -> {
+//                        TenantListingsFeed(navController,listingList)
+                        TenantListingsFeed()
+                    }
+                    1 -> {
+//                        TenantRequestsScreen(listingList)
+                        TenantRequestsScreen()
+                    }
+
+                }
             }
         }
     }
 
-}
-
-@Preview(showBackground = true)
-@Composable
-fun TenantMainScreenPreview() {
-    RoomMateHubTheme {
-        Surface {
-            val navController = rememberNavController()
-            TenantMainScreen(navController = navController)
-        }
-    }
 }

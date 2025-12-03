@@ -160,7 +160,7 @@ fun LazyListScope.fillPersonalData(
     set_exp_sex: Set_exp_sex,
     set_sel_cont: Set_sel_cont,
     set_sel_sex: Set_sel_sex,
-    set_pers_data_val: Set_pers_data_val,
+    set_pers_data_val: Set_pers_data_val
 
 )
 {
@@ -197,77 +197,83 @@ fun LazyListScope.fillPersonalData(
             TextField(
 
                 // Para CPF, DATA DE NASC --> mostrar a formatação
-                value =
-                    when(label)
-                    {
-                        "CPF" -> formatCpf(pers_data_val[i].value)
-                        "Data de Nascimento" -> formatBirthDate(pers_data_val[i].value)
-                        // Nome e Sobrenome
-                        else -> pers_data_val[i].value
-                    },
+                value = pers_data_val[i].value,
+//                    when(label)
+//                    {
+//                        "CPF" -> formatCpf(pers_data_val[i].value)
+//                        "Data de Nascimento" -> formatBirthDate(pers_data_val[i].value)
+//                        // Nome e Sobrenome
+//                        else -> pers_data_val[i].value
+//                    },
                 onValueChange = { newValue ->
+//                    pers_data_val[i].value = newValue
+//                    set_pers_data_val(i,pers_data_val[i].value)
+                        set_pers_data_val(i, newValue)
+//                    newValue ->
 
-                    when(label)
-                    {
-                        "Nome" -> if(newValue.length <= MAX_NAME_LENGTH)
-                        {
-                            pers_data_val[i].value = newValue
-                            set_pers_data_val(i,pers_data_val[i].value)
-                        }
-                        "Sobrenome" -> if(newValue.length <= MAX_LAST_NAME_LENGTH)
-                        {
-                            pers_data_val[i].value = newValue
-                            set_pers_data_val(i,pers_data_val[i].value)
-                        }
-                        "CPF" -> if(newValue.length <= CPF_LENGTH)
-                        {
-                            pers_data_val[i].value = formatNum(newValue)
-                            set_pers_data_val(i,pers_data_val[i].value)
 
-                            // Terminar a formatação dos campos numéricos
-                            //new_cursor_pos = formatCpf( pers_data_val[i].value).length
-
-                        }
-                        "Data de Nascimento" -> if(newValue.length <= BIRTH_DATE_LENGTH)
-                        {
-                            pers_data_val[i].value = formatNum(newValue)
-                            set_pers_data_val(i,pers_data_val[i].value)
-                        }
-
-                    }
-
+//                    when(label)
                 },
+//                    {
+//                        "Nome" -> if(newValue.length <= MAX_NAME_LENGTH)
+//                        {
+//                            pers_data_val[i].value = newValue
+//                            set_pers_data_val(i,pers_data_val[i].value)
+//                        }
+//                        "Sobrenome" -> if(newValue.length <= MAX_LAST_NAME_LENGTH)
+//                        {
+//                            pers_data_val[i].value = newValue
+//                            set_pers_data_val(i,pers_data_val[i].value)
+//                        }
+//                        "CPF" -> if(newValue.length <= CPF_LENGTH)
+//                        {
+//                            pers_data_val[i].value = formatNum(newValue)
+//                            set_pers_data_val(i,pers_data_val[i].value)
+//
+//                            // Terminar a formatação dos campos numéricos
+//                            //new_cursor_pos = formatCpf( pers_data_val[i].value).length
+//
+//                        }
+//                        "Data de Nascimento" -> if(newValue.length <= BIRTH_DATE_LENGTH)
+//                        {
+//                            pers_data_val[i].value = formatNum(newValue)
+//                            set_pers_data_val(i,pers_data_val[i].value)
+//                        }
+//
+//                    }
+//
+//                },
                 label = { Text(label) },
                 modifier = Modifier
                     .fillMaxWidth()
 //                            .padding(vertical = 4.dp)
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            )
-            {
-                when(label)
-                {
-
-                    "Nome" -> Text(
-                        text = "${pers_data_val[i].value.length}/$MAX_NAME_LENGTH",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if(pers_data_val[i].value.length == MAX_NAME_LENGTH) Color.Red else Color.Gray,
-                        fontWeight = if(pers_data_val[i].value.length == MAX_NAME_LENGTH) FontWeight.Bold else FontWeight.SemiBold,
-                        modifier = Modifier.padding(end = 70.dp)
-                    )
-                    "Sobrenome" -> Text(
-                        text = "${pers_data_val[i].value.length}/$MAX_LAST_NAME_LENGTH",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if(pers_data_val[i].value.length == MAX_LAST_NAME_LENGTH) Color.Red else Color.Gray,
-                        fontWeight = if(pers_data_val[i].value.length == MAX_LAST_NAME_LENGTH) FontWeight.Bold else FontWeight.SemiBold,
-                        modifier = Modifier.padding(end = 70.dp)
-                    )
-
-                }
-            }
+//            Row(
+//                modifier = Modifier.fillMaxWidth(),
+//                horizontalArrangement = Arrangement.End
+//            )
+//            {
+//                when(label)
+//                {
+//
+//                    "Nome" -> Text(
+//                        text = "${pers_data_val[i].value.length}/$MAX_NAME_LENGTH",
+//                        style = MaterialTheme.typography.bodySmall,
+//                        color = if(pers_data_val[i].value.length == MAX_NAME_LENGTH) Color.Red else Color.Gray,
+//                        fontWeight = if(pers_data_val[i].value.length == MAX_NAME_LENGTH) FontWeight.Bold else FontWeight.SemiBold,
+//                        modifier = Modifier.padding(end = 70.dp)
+//                    )
+//                    "Sobrenome" -> Text(
+//                        text = "${pers_data_val[i].value.length}/$MAX_LAST_NAME_LENGTH",
+//                        style = MaterialTheme.typography.bodySmall,
+//                        color = if(pers_data_val[i].value.length == MAX_LAST_NAME_LENGTH) Color.Red else Color.Gray,
+//                        fontWeight = if(pers_data_val[i].value.length == MAX_LAST_NAME_LENGTH) FontWeight.Bold else FontWeight.SemiBold,
+//                        modifier = Modifier.padding(end = 70.dp)
+//                    )
+//
+//                }
+//            }
 
 
         }

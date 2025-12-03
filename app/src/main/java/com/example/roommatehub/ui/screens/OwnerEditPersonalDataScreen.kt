@@ -33,6 +33,7 @@ import com.example.roommatehub.utils.*
 import com.example.roommatehub.utils.components.*
 
 
+
 @Composable
 
 // Editar o construtor para receber uma rota e agir de acordo
@@ -100,7 +101,17 @@ fun OwnerEditPersonalDataScreen( navController: NavController, modifier: Modifie
             item {
                 Button(
                     onClick = {
+
                         //Fazer lógica de salvamento e atualização dos dados
+                        val status = true
+
+                        if (status){
+                            navController.navigate(Screens.OWNER_MAIN_SCREEN)
+                        }
+                        else
+                        {
+                            // Fazer algo para indicar que não deu certo
+                        }
 
                     },
                     modifier = Modifier.fillMaxWidth()

@@ -94,6 +94,14 @@ fun AppNavHost() {
         composable(Screens.TENANT_MAIN_SCREEN) {
             TenantMainScreen(navController = navController)
         }
+        composable(Screens.TENANT_EDIT_PERSONAL_DATA_SCREEN)
+        {
+            TenantEditPersonalDataScreen(navController = navController)
+        }
+//        composable(Screens.TENANT_REQUESTS_SCREEN)
+//        {
+//            TenantRequestsScreen(navController = navController)
+//        }
         composable(Screens.OWNER_CREATE_LISTING_SCREEN) {
             OwnerCreateListingScreen(navController = navController)
         }
@@ -101,10 +109,10 @@ fun AppNavHost() {
         {
             OwnerEditListingScreen(navController = navController)
         }
-        composable(Screens.OWNER_CONFIRMATION_SCREEN)
-        {
-            OwnerConfirmationScreen(navController = navController)
-        }
+//        composable(Screens.OWNER_CONFIRMATION_SCREEN)
+//        {
+//            OwnerConfirmationScreen(navController = navController)
+//        }
 
         //Fazer inclusão e lógica das rotas e mudança de telas --> Passar parâmetros e funções de lambda
 

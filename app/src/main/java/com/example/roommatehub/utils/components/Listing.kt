@@ -66,6 +66,7 @@ import com.example.roommatehub.utils.colors
 import com.example.roommatehub.utils.ListingDataClass
 import com.example.roommatehub.utils.Screens
 import com.example.roommatehub.utils.propertyDataLabels
+import androidx.compose.foundation.lazy.itemsIndexed
 
 @Composable
 fun InfoItem(
@@ -370,12 +371,15 @@ fun Listing ( images: List<Pair<Int,String>>, listingDataValues: Pair<List<Strin
     }
 }
 
+typealias DeleteListing = (id: Int) -> Unit
 
 // Fazer o botão vermelho (lixeira) para exclusão e o botão de lápis para edição
 // Colocar rota no navigation para a tela de edição
 @Composable
 fun OwnerMyListing (
     navController: NavController,
+    id: Int,
+    deleteListing :DeleteListing,
     images: List<Pair<Int,String>>,
     listingDataValues: Pair<List<String>,
     List<String>>,modifier: Modifier = Modifier
@@ -618,6 +622,7 @@ fun OwnerMyListing (
                     onClick =
                         {
                             // Apagar anúncio do BD
+                            deleteListing(id)
                         }
                 )
                 {
@@ -669,9 +674,14 @@ fun OwnerListingsFeed(
 fun OwnerMyListingsFeed(
     navController: NavController,
     listingList: List<ListingDataClass>,
+    deleteListing: DeleteListing,
     modifier: Modifier = Modifier
 )
 {
+    val deleteListing: DeleteListing = { id ->
+        deleteListing(id)
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp, 8.dp)
@@ -706,8 +716,8 @@ fun OwnerMyListingsFeed(
                 }
             }
         }
-        items(listingList) { listing ->
-            OwnerMyListing(navController, listing.imagesList, listing.listingDataText)
+        itemsIndexed(listingList) { index, listing ->
+            OwnerMyListing(navController, index, deleteListing, listing.imagesList, listing.listingDataText)
         }
 
     }
@@ -912,7 +922,7 @@ fun OwnerEditListing(navController: NavController, modifier: Modifier = Modifier
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Editar anúncio")
+                Text("Confirmar alterações")
             }
             Button(
                 onClick = {
@@ -933,6 +943,30 @@ fun OwnerEditListing(navController: NavController, modifier: Modifier = Modifier
 
     }
 }
+
+
+@Composable
+
+fun TenantListing(
+
+)
+{
+
+}
+
+
+@Composable
+
+fun TenantListingsFeed(
+
+){
+
+}
+
+
+
+
+
 
 
 

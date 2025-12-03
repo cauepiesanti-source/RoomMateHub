@@ -20,6 +20,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -29,12 +31,34 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.example.roommatehub.utils.Screens
+import com.example.roommatehub.utils.components.Set_exp_sex
+import com.example.roommatehub.utils.components.Set_pers_data_val
+import com.example.roommatehub.utils.components.Set_sel_sex
+import com.example.roommatehub.utils.opcoes_contato
+
+private val personalDataLabels = listOf(
+    "Nome",
+    "Sobrenome",
+    "CPF",
+    "RG",
+    "Dada de Nascimento",
+    "Nacionalidade",
+    "Profisssão",
+    "Formação",
+    "CEP",
+    "Estado",
+    "Cidade",
+    "Email",
+    "Contato",
+)
+
 
 data class DropdownData(
     val id: String, // Identificador único para o dropdown
@@ -77,6 +101,174 @@ fun CepInputField(
         }
     }
 }
+
+typealias Set_exp_civil_state = (Boolean) -> Unit
+typealias Set_exp_children = (Boolean) -> Unit
+typealias Set_exp_pets = (Boolean) -> Unit
+typealias Set_exp_smoker = (Boolean) -> Unit
+typealias Set_exp_vehicle = (Boolean) -> Unit
+
+typealias Set_sel_civil_state = (String) -> Unit
+typealias Set_sel_children = (String) -> Unit
+typealias Set_sel_pets = (String) -> Unit
+typealias Set_sel_smoker = (String) -> Unit
+typealias Set_sel_vehicle = (String) -> Unit
+
+typealias Set_description = (String) -> Unit
+
+data class Sel_exp_opt(
+    val sel: MutableState<String>,
+    val exp: MutableState<Boolean>,
+    val opt: List<String>
+)
+
+fun LazyListScope.TenantFillPersonalData(
+    sel_exp_list: List<Sel_exp_opt>,
+    pers_data_val: List<MutableState<String>>,
+    description: MutableState<String>,
+    set_exp_sex: Set_exp_sex,
+    set_exp_civil_state: Set_exp_civil_state,
+    set_exp_children: Set_exp_children,
+    set_exp_pets: Set_exp_pets,
+    set_exp_smoker: Set_exp_smoker,
+    set_exp_vehicle: Set_exp_vehicle,
+    set_sel_sex: Set_sel_sex,
+    set_sel_civil_state: Set_sel_civil_state,
+    set_sel_children: Set_sel_children,
+    set_sel_pets: Set_sel_pets,
+    set_sel_smoker: Set_sel_smoker,
+    set_sel_vehicle: Set_sel_vehicle,
+    set_pers_data_val: Set_pers_data_val,
+    set_description: Set_description
+
+
+    )
+{
+    item{
+        Text(text = "Informações Pessoais")
+    }
+    items(personalDataLabels.size) { i ->
+        if(personalDataLabels[i] == "CEP") {
+            // Renderiza o componente CEP especial
+            CepInputField(
+                label = personalDataLabels[i],
+                value = pers_data_val[i].value,
+                onValueChange = { newValue ->
+
+                   set_pers_data_val(i, newValue)
+                },
+                onSearchClick = {
+                    // TODO: Chamar a função de buscar CEP, por exemplo:
+                    // searchCep(context, valueState.value)
+                    // Ou, se for buscar via GPS, você chamaria a função que fizemos antes:
+                    // getCurrentLocationAndAddress(context, onSuccess = {...}, onFailure = {...})
+
+                    // Exemplo de ação ao clicar:
+                    println("Buscar CEP clicado para o CEP: ${pers_data_val[i].value}")
+
+                    // Se o CEP for preenchido com o endereço
+                    set_pers_data_val(i, "99999-999")
+//                    personalDataValues[i].value = "99999-999" // Exemplo
+                },
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+
+        }
+        else {
+            // Renderiza os outros campos normalmente
+            TextField(
+                value = pers_data_val[i].value,
+                onValueChange = { newValue ->
+                    set_pers_data_val(i, newValue)
+                },
+                label = { Text(personalDataLabels[i]) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+            )
+
+        }
+    }
+    item{
+        Text(text = "Preferências")
+    }
+
+    // Renderiza os Dropdowns dinamicamente
+    itemsIndexed(sel_exp_list) { index, item ->
+        DropdownMenu(
+            expanded = item.exp.value,
+            onDismissRequest = {
+
+                when(index)
+                {
+                    0 -> set_exp_sex(false)
+                    1 -> set_exp_civil_state(false)
+                    2 -> set_exp_children(false)
+                    3 -> set_exp_pets(false)
+                    4 -> set_exp_smoker(false)
+                    5 -> set_exp_vehicle(false)
+                }
+
+           },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+
+            item.opt.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option) },
+                    onClick = {
+                        when(index)
+                        {
+                            0 -> {
+                                set_sel_sex(option)
+                                set_exp_sex(false)
+                            }
+                            1 -> {
+                                set_sel_civil_state(option)
+                                set_exp_civil_state(false)
+                            }
+                            2 -> {
+                                set_sel_children(option)
+                                set_exp_children(false)
+                            }
+                            3 -> {
+                                set_sel_pets(option)
+                                set_exp_pets(false)
+                            }
+                            4 -> {
+                                set_sel_smoker(option)
+                                set_exp_smoker(false)
+                            }
+                            5 -> {
+                                set_sel_vehicle(option)
+                                set_exp_vehicle(false)
+                            }
+
+                        }
+                    }
+                )
+            }
+        }
+    }
+
+    item{
+        Text(text = "Descrição Pessoal")
+    }
+    item{
+        TextField(
+            value = description.value,
+            onValueChange = { newDescription ->
+                set_description(newDescription)
+            },
+            label = { Text("Descrição") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp)
+        )
+    }
+}
+
+
 @Composable
 fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifier = Modifier) {
 
@@ -113,7 +305,86 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
 
     // Lista de estados para cada campo
     val personalDataValues = remember { personalDataLabels.map { mutableStateOf("") } }
-    var descricao by remember { mutableStateOf("") }
+    val descricao = remember { mutableStateOf("") }
+
+    val sel_exp_list : List<Sel_exp_opt> = listOf(
+        Sel_exp_opt(
+            sel = remember { mutableStateOf("") },
+            exp = remember {mutableStateOf(false)},
+            opt = listOf("Masculino", "Feminino", "Outro")
+        ),
+        Sel_exp_opt(
+            sel = remember { mutableStateOf("") },
+            exp = remember {mutableStateOf(false)},
+            opt = listOf("Solteiro (a)", "Casado (a)", "Divorciado (a)", "Viúvo (a)")
+        ),
+        Sel_exp_opt(
+            sel = remember { mutableStateOf("") },
+            exp = remember {mutableStateOf(false)},
+            opt = listOf("Não", "1", "2", "Mais de 2")
+        ),
+        Sel_exp_opt(
+            sel = remember { mutableStateOf("") },
+            exp = remember {mutableStateOf(false)},
+            opt = listOf("Não", "1", "2", "Mais de 2")
+        ),
+        Sel_exp_opt(
+            sel = remember { mutableStateOf("") },
+            exp = remember {mutableStateOf(false)},
+            opt =  listOf("Não", "Sim")
+        ),
+        Sel_exp_opt(
+            sel = remember { mutableStateOf("") },
+            exp = remember {mutableStateOf(false)},
+            opt =  listOf("Não", "Sim")
+        )
+
+
+    )
+
+    val set_exp_sex: Set_exp_sex = { state ->
+        sel_exp_list[0].exp.value = state
+    }
+    val set_exp_civil_state: Set_exp_civil_state= { state ->
+        sel_exp_list[1].exp.value = state
+    }
+    val set_exp_children: Set_exp_children= { state ->
+        sel_exp_list[2].exp.value = state
+    }
+    val set_exp_pets: Set_exp_pets= { state ->
+        sel_exp_list[3].exp.value = state
+    }
+    val set_exp_smoker: Set_exp_smoker= { state ->
+        sel_exp_list[4].exp.value = state
+    }
+    val set_exp_vehicle: Set_exp_vehicle= { state ->
+        sel_exp_list[5].exp.value = state
+    }
+    val set_sel_sex: Set_sel_sex = { newValue ->
+        sel_exp_list[0].sel.value = newValue
+    }
+    val set_sel_civil_state: Set_sel_civil_state = { newValue ->
+        sel_exp_list[1].sel.value = newValue
+    }
+    val set_sel_children: Set_sel_children = { newValue ->
+        sel_exp_list[2].sel.value = newValue
+    }
+    val set_sel_pets: Set_sel_pets = { newValue ->
+        sel_exp_list[3].sel.value = newValue
+    }
+    val set_sel_smoker: Set_sel_smoker = { newValue ->
+        sel_exp_list[4].sel.value = newValue
+    }
+    val set_sel_vehicle: Set_sel_vehicle = { newValue ->
+        sel_exp_list[5].sel.value = newValue
+    }
+    val set_pers_data_val: Set_pers_data_val = { index, newValue ->
+        personalDataValues[index].value = newValue
+    }
+    val set_description: Set_description = { newDesc ->
+        descricao.value = newDesc
+    }
+
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -132,86 +403,27 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
             verticalArrangement = Arrangement.spacedBy(12.dp),// espaçamento entre itens
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            item{
-                Text(text = "Informações Pessoais")
-            }
-            items(personalDataLabels.size) { i ->
-                if(personalDataLabels[i] == "CEP") {
-                    // Renderiza o componente CEP especial
-                    CepInputField(
-                        label = personalDataLabels[i],
-                        value = personalDataValues[i].value,
-                        onValueChange = { personalDataValues[i].value = it },
-                        onSearchClick = {
-                            // TODO: Chamar a função de buscar CEP, por exemplo:
-                            // searchCep(context, valueState.value)
-                            // Ou, se for buscar via GPS, você chamaria a função que fizemos antes:
-                            // getCurrentLocationAndAddress(context, onSuccess = {...}, onFailure = {...})
+            TenantFillPersonalData(
 
-                            // Exemplo de ação ao clicar:
-                            println("Buscar CEP clicado para o CEP: ${personalDataValues[i].value}")
+                sel_exp_list = sel_exp_list,
+                pers_data_val = personalDataValues,
+                description = descricao,
+                set_exp_sex = set_exp_sex,
+                set_exp_civil_state = set_exp_civil_state,
+                set_exp_children = set_exp_children,
+                set_exp_pets = set_exp_pets,
+                set_exp_smoker = set_exp_smoker,
+                set_exp_vehicle = set_exp_vehicle,
+                set_sel_sex = set_sel_sex,
+                set_sel_civil_state = set_sel_civil_state,
+                set_sel_children = set_sel_children,
+                set_sel_pets = set_sel_pets,
+                set_sel_smoker = set_sel_smoker,
+                set_sel_vehicle = set_sel_vehicle,
+                set_pers_data_val = set_pers_data_val,
+                set_description = set_description
+            )
 
-                            // Se o CEP for preenchido com o endereço
-                            personalDataValues[i].value = "99999-999" // Exemplo
-                        },
-                        modifier = Modifier.padding(vertical = 4.dp)
-                    )
-
-                }
-                else {
-                // Renderiza os outros campos normalmente
-                    TextField(
-                        value = personalDataValues[i].value,
-                        onValueChange = { personalDataValues[i].value = it },
-                        label = { Text(personalDataLabels[i]) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp)
-                    )
-
-                }
-            }
-            item{
-                Text(text = "Preferências")
-            }
-
-            // Renderiza os Dropdowns dinamicamente
-            items(dropdownItemsState.size) { index ->
-                val currentDropdownData = dropdownItemsState[index]
-                ReusableDropdownMenu(
-                    dropdownData = currentDropdownData,
-                    onOptionSelected = { selectedOption ->
-                        // Atualiza o item específico na lista
-                        dropdownItemsState[index] = currentDropdownData.copy(selectedOption = selectedOption)
-                    },
-                    onExpandedChange = { isExpanded ->
-                        // Primeiro, fecha todos os outros dropdowns se um novo for aberto
-                        if (isExpanded) {
-                            for (i in dropdownItemsState.indices) {
-                                if (i != index) {
-                                    dropdownItemsState[i] = dropdownItemsState[i].copy(isExpanded = false)
-                                }
-                            }
-                        }
-                        // Atualiza o estado de expansão do dropdown atual
-                        dropdownItemsState[index] = currentDropdownData.copy(isExpanded = isExpanded)
-                    }
-                )
-            }
-
-            item{
-                Text(text = "Descrição Pessoal")
-            }
-            item{
-                TextField(
-                    value = descricao,
-                    onValueChange = {descricao = it  },
-                    label = { Text("Descrição") },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                )
-            }
 
             item {
                 Button(

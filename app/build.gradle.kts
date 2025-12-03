@@ -40,6 +40,15 @@ android {
 }
 
 dependencies {
+    // 1. Dependência obrigatória para AppCompatActivity
+    implementation("androidx.appcompat:appcompat:1.6.1")
+    // Use a versão mais recente
+    // 2. Dependência de KTX (ajuda no Kotlin)
+    implementation("androidx.core:core-ktx:1.12.0")
+    // Use a versão mais recente
+    // 3. (Recomendado) Para usar 'by viewModels()' ou similar na Activity
+    implementation("androidx.activity:activity-ktx:1.8.1")
+    implementation ("com.google.android.gms:play-services-location:21.3.0") // Use a versão mais recente
     implementation("androidx.navigation:navigation-compose:2.7.7")
     implementation("io.coil-kt:coil-compose:2.6.0")
     implementation("androidx.compose.material:material-icons-extended")
