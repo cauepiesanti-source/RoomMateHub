@@ -27,6 +27,8 @@ object Screens {
 
 //    const val OWNER_CONFIRMATION_SCREEN = "OwnerConfirmationScreen"
 
+    const val GET_CEP_SCREEN = "GetCepScreen"
+
 }
 
 object Routes {

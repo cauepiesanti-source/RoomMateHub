@@ -43,9 +43,13 @@ private val listingList = listOf(listing,listing,listing,listing,listing)
 @Composable
 fun AppNavHost() {
     val navController = rememberNavController()
-
-
     NavHost(navController = navController, startDestination = Screens.ENTRY_SCREEN) {
+
+    //============TESTANDO===========//
+
+//    NavHost(navController = navController, startDestination = Screens.GET_CEP_SCREEN) {
+
+    //===============================//
 
         composable(Screens.ENTRY_SCREEN) {
             EntryScreen(navController = navController)
@@ -121,6 +125,11 @@ fun AppNavHost() {
 //            OwnerFillPersonalDataScreen(navController)
 //
 //        }
+
+        composable(Screens.GET_CEP_SCREEN)
+        {
+            GetCEPScreen(navController = navController)
+        }
     }
 
 
