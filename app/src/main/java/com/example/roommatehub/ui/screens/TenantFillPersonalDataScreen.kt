@@ -48,15 +48,17 @@ private val personalDataLabels = listOf(
     "Sobrenome",
     "CPF",
     "RG",
-    "Dada de Nascimento",
+    "Data de Nascimento",
+    "Telefone",
     "Nacionalidade",
     "Profisssão",
     "Formação",
     "CEP",
     "Estado",
     "Cidade",
+    "Nome de usuário",
     "Email",
-    "Contato",
+    "Senha"
 )
 
 

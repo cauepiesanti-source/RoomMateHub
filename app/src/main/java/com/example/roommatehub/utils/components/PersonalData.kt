@@ -152,14 +152,14 @@ fun formatNum(str: String): String{
 fun LazyListScope.fillPersonalData(
     navController: NavController, //Colocar parâmetros opcionais de acesso ao BD
     exp_cont: Boolean,
-    exp_sex: Boolean,
+//    exp_sex: Boolean,
     sel_cont: String,
-    sel_sex: String,
+//    sel_sex: String,
     pers_data_val: List<MutableState<String>>,
     set_exp_cont: Set_exp_cont,
-    set_exp_sex: Set_exp_sex,
+//    set_exp_sex: Set_exp_sex,
     set_sel_cont: Set_sel_cont,
-    set_sel_sex: Set_sel_sex,
+//    set_sel_sex: Set_sel_sex,
     set_pers_data_val: Set_pers_data_val
 
 )
@@ -279,59 +279,59 @@ fun LazyListScope.fillPersonalData(
         }
 
         // 2. Insere o DropdownMenu logo após "Data de Nascimento"
-        if (label == "Data de Nascimento") {
-            Spacer(modifier = Modifier.height(12.dp))
-            Box(modifier = Modifier
-                .fillMaxWidth()
-//                        .padding(vertical = 4.dp)
-            ) {
-                // TextButton que ocupa toda a largura
-                TextButton(
-                    onClick = { set_exp_sex(true) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                            shape = MaterialTheme.shapes.small
-                        )
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = if (sel_sex.isEmpty()) "Sexo" else sel_sex,
-                            color = if (sel_sex.isEmpty()) MaterialTheme.colorScheme.onSurface.copy(
-                                alpha = 0.5f
-                            )
-                            else MaterialTheme.colorScheme.onSurface
-                        )
-                        Icon(
-                            imageVector = Icons.Default.ArrowDropDown,
-                            contentDescription = "Abrir opções"
-                        )
-                    }
-                }
-
-                // Dropdown Menu
-                DropdownMenu(
-                    expanded = exp_sex,
-                    onDismissRequest = { set_exp_sex(false) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    opcoes_sexo.forEach { opcao ->
-                        DropdownMenuItem(
-                            text = { Text(opcao) },
-                            onClick = {
-                                set_sel_sex(opcao)
-                                set_exp_sex(false)
-                            }
-                        )
-                    }
-                }
-            }
-        }
+//        if (label == "Data de Nascimento") {
+//            Spacer(modifier = Modifier.height(12.dp))
+//            Box(modifier = Modifier
+//                .fillMaxWidth()
+////                        .padding(vertical = 4.dp)
+//            ) {
+//                // TextButton que ocupa toda a largura
+//                TextButton(
+//                    onClick = { set_exp_sex(true) },
+//                    modifier = Modifier
+//                        .fillMaxWidth()
+//                        .border(
+//                            width = 1.dp,
+//                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+//                            shape = MaterialTheme.shapes.small
+//                        )
+//                ) {
+//                    Row(
+//                        modifier = Modifier.fillMaxWidth(),
+//                        horizontalArrangement = Arrangement.SpaceBetween
+//                    ) {
+//                        Text(
+//                            text = if (sel_sex.isEmpty()) "Sexo" else sel_sex,
+//                            color = if (sel_sex.isEmpty()) MaterialTheme.colorScheme.onSurface.copy(
+//                                alpha = 0.5f
+//                            )
+//                            else MaterialTheme.colorScheme.onSurface
+//                        )
+//                        Icon(
+//                            imageVector = Icons.Default.ArrowDropDown,
+//                            contentDescription = "Abrir opções"
+//                        )
+//                    }
+//                }
+//
+//                // Dropdown Menu
+//                DropdownMenu(
+//                    expanded = exp_sex,
+//                    onDismissRequest = { set_exp_sex(false) },
+//                    modifier = Modifier.fillMaxWidth()
+//                ) {
+//                    opcoes_sexo.forEach { opcao ->
+//                        DropdownMenuItem(
+//                            text = { Text(opcao) },
+//                            onClick = {
+//                                set_sel_sex(opcao)
+//                                set_exp_sex(false)
+//                            }
+//                        )
+//                    }
+//                }
+//            }
+//        }
 
         // 3. Renderiza os TextFields restantes, "Email" e "Telefone"
 
@@ -408,9 +408,9 @@ fun LazyListScope.fillPersonalData(
                     set_pers_data_val(i, "")
                 }
                 set_exp_cont(false)
-                set_exp_sex(false)
+//                set_exp_sex(false)
                 set_sel_cont("")
-                set_sel_sex("")
+//                set_sel_sex("")
 
             },
             colors = ButtonDefaults.buttonColors(

@@ -97,9 +97,11 @@ val personalDataLabels = listOf(
     "Sobrenome",
     "CPF",
     "Data de Nascimento",
+    "Telefone",
     "Email",
-    "Telefone"
-)
+    "Nome de usuário",
+    "Senha"
+    )
 
 val opcoes_contato = listOf("Email", "Telefone", "WhatsApp")
 

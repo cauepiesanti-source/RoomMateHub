@@ -83,9 +83,6 @@ fun AppNavHost() {
         composable(Screens.OWNER_PRE_VIEW_LISTING_SCREEN) {
             OwnerPreViewListingScreen(navController = navController)
         }
-        composable(Screens.OWNER_CREATE_ACCOUNT_SCREEN) {
-            OwnerCreateAccountScreen(navController = navController)
-        }
         composable(Screens.OWNER_MAIN_SCREEN) {
             OwnerMainScreen(navController = navController)
         }

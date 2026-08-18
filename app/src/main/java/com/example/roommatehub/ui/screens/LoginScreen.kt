@@ -67,7 +67,7 @@ fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
                     }
                     loginFailed = false
                 },
-                placeholder = { Text("Usuário") }
+                placeholder = { Text("Email") }
             )
             Text(
                 text = "${user.length}/$MAX_USERNAME_LENGTH",
