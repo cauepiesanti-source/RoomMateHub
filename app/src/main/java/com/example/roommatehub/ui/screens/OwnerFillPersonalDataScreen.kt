@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,23 +33,15 @@ import com.example.roommatehub.utils.components.*
 // Editar o construtor para receber uma rota e agir de acordo
 fun OwnerFillPersonalDataScreen( navController: NavController, modifier: Modifier = Modifier) {
     var exp_cont by remember { mutableStateOf(false) }
-//    var exp_sex by remember { mutableStateOf(false) }
     var sel_cont by remember { mutableStateOf("") }
-//    var sel_sex by remember { mutableStateOf("")
     val pers_data_val = remember { personalDataLabels.map { mutableStateOf("") } }
 
     val set_exp_cont: Set_exp_cont = { newExpCont ->
         exp_cont = newExpCont
     }
-//    val set_exp_sex: Set_exp_sex = { newExpSex ->
-//        exp_sex = newExpSex
-//    }
     val set_sel_cont: Set_sel_cont = { newCont ->
         sel_cont = newCont
     }
-//    val set_sel_sex: Set_sel_sex = { newSex ->
-//        sel_sex = newSex
-//    }
     val set_pers_data_val : Set_pers_data_val = { index, newValue ->
         pers_data_val[index].value = newValue
     }
@@ -76,14 +67,10 @@ fun OwnerFillPersonalDataScreen( navController: NavController, modifier: Modifie
            fillPersonalData(
                navController = navController,
                exp_cont = exp_cont,
-//               exp_sex = exp_sex,
                sel_cont = sel_cont,
-//               sel_sex = sel_sex,
                pers_data_val = pers_data_val,
                set_exp_cont = set_exp_cont,
-//               set_exp_sex = set_exp_sex,
                set_sel_cont = set_sel_cont,
-//               set_sel_sex = set_sel_sex,
                set_pers_data_val = set_pers_data_val
            )
             item {

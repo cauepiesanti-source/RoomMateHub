@@ -32,16 +32,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import com.example.roommatehub.utils.Screens
 import com.example.roommatehub.utils.components.Set_exp_sex
 import com.example.roommatehub.utils.components.Set_pers_data_val
 import com.example.roommatehub.utils.components.Set_sel_sex
-import com.example.roommatehub.utils.opcoes_contato
+
 
 private val personalDataLabels = listOf(
     "Nome",
@@ -58,7 +56,8 @@ private val personalDataLabels = listOf(
     "Cidade",
     "Nome de usuário",
     "Email",
-    "Senha"
+    "Senha",
+    "Confirmar senha"
 )
 
 
@@ -286,22 +285,6 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
         )
     }
 
-    val personalDataLabels = listOf(
-        "Nome",
-        "Sobrenome",
-        "CPF",
-        "RG",
-        "Dada de Nascimento",
-        "Nacionalidade",
-        "Profisssão",
-        "Formação",
-        "CEP",
-        "Estado",
-        "Cidade",
-        "Email",
-        "Contato",
-    )
-
     //Campos selecionáveis: Sexo, Vagas de garagem, Número de quartos, Número de banheiros,
     //Idade do prédio
 
@@ -340,8 +323,6 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
             exp = remember {mutableStateOf(false)},
             opt =  listOf("Não", "Sim")
         )
-
-
     )
 
     val set_exp_sex: Set_exp_sex = { state ->
