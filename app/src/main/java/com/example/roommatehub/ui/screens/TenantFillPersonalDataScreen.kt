@@ -40,7 +40,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import com.example.roommatehub.utils.Screens
 import com.example.roommatehub.utils.components.Set_exp_sex
 import com.example.roommatehub.utils.components.Set_pers_data_val
@@ -164,7 +167,7 @@ private fun formatFieldValue(label: String, value: String): String =
 
 private fun isCapitalizedLetters(value: String, maxLength: Int): Boolean =
     value.isNotEmpty() &&
-            value.length < maxLength &&
+            value.length <= maxLength &&
             value.first().isUpperCase() &&
             value.all { it.isLetter() }
 
@@ -179,7 +182,7 @@ private fun validateTenantField(
             else "Use apenas letras, com inicial maiúscula e até 19 caracteres."
 
         "Sobrenome" ->
-            if (value.isNotEmpty() && value.length < 50 && value.all { it.isLetter() }) null
+            if (value.isNotEmpty() && value.length <= 50 && value.all { it.isLetter() }) null
             else "Use apenas letras e até 49 caracteres."
 
         "CPF" ->
@@ -207,19 +210,19 @@ private fun validateTenantField(
             else "CEP inválido. Use o formato 12345-678."
 
         "Email" ->
-            if (value.isNotEmpty() && value.length < 100 && emailRegex.matches(value)) null
+            if (value.isNotEmpty() && value.length <= 100 && emailRegex.matches(value)) null
             else "Informe um e-mail válido, como nome@dominio.com."
 
         "Nome de usuário" ->
             if (
                 value.isNotEmpty() &&
-                value.length < 20 &&
+                value.length <= 20 &&
                 value.matches(Regex("[A-Za-z0-9._]+"))
             ) null
             else "Use letras, números, ponto ou sublinhado; máximo de 19 caracteres."
 
         "Senha" ->
-            if (value.isNotEmpty() && value.length < 20) null
+            if (value.isNotEmpty() && value.length <= 20) null
             else "A senha deve conter entre 1 e 19 caracteres."
 
         "Confirmar senha" ->
@@ -230,8 +233,41 @@ private fun validateTenantField(
     }
 
 private fun validateDescription(value: String): String? =
-    if (value.isNotEmpty() && value.length < 200) null
+    if (value.isNotEmpty() && value.length <= 200) null
     else "A descrição deve conter entre 1 e 199 caracteres."
+
+private val formattedFields = setOf(
+    "CPF",
+    "RG",
+    "Data de Nascimento",
+    "Telefone",
+    "CEP"
+)
+
+private fun formattedCursorPosition(
+    receivedValue: TextFieldValue,
+    formattedValue: String
+): Int {
+    val digitsBeforeCursor = receivedValue.text
+        .take(receivedValue.selection.start)
+        .count { it.isDigit() }
+
+    if (digitsBeforeCursor == 0) return 0
+
+    var digitsFound = 0
+
+    for (index in formattedValue.indices) {
+        if (formattedValue[index].isDigit()) {
+            digitsFound++
+
+            if (digitsFound == digitsBeforeCursor) {
+                return index + 1
+            }
+        }
+    }
+
+    return formattedValue.length
+}
 
 private val preferenceLabels = listOf(
     "Sexo", "Estado civil", "Filho(s)?",
@@ -245,6 +281,65 @@ data class DropdownData(
     var selectedOption: String = "", // Opcional: valor inicial pode ser "" ou a primeira opção
     var isExpanded: Boolean = false
 )
+
+@Composable
+private fun FormattedOutlinedTextField(
+    label: String,
+    value: String,
+    isError: Boolean,
+    errorMessage: String?,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var textFieldValue by remember(label) {
+        mutableStateOf(
+            TextFieldValue(
+                text = value,
+                selection = TextRange(value.length)
+            )
+        )
+    }
+
+    LaunchedEffect(value) {
+        if (textFieldValue.text != value) {
+            textFieldValue = TextFieldValue(
+                text = value,
+                selection = TextRange(value.length)
+            )
+        }
+    }
+
+    OutlinedTextField(
+        value = textFieldValue,
+        onValueChange = { receivedValue ->
+            val formattedValue = formatFieldValue(label, receivedValue.text)
+            val cursorPosition = formattedCursorPosition(
+                receivedValue,
+                formattedValue
+            )
+
+            textFieldValue = TextFieldValue(
+                text = formattedValue,
+                selection = TextRange(cursorPosition)
+            )
+
+            onValueChange(formattedValue)
+        },
+        label = { Text(label) },
+        isError = isError,
+        supportingText = {
+            errorMessage?.let {
+                Text(it, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            errorContainerColor = MaterialTheme.colorScheme.surfaceVariant
+        ),
+        modifier = modifier
+    )
+}
 
 @Composable
 fun CepInputField(
@@ -351,25 +446,24 @@ fun LazyListScope.TenantFillPersonalData(
         val password = pers_data_val[personalDataLabels.indexOf("Senha")].value
         val errorMessage = validateTenantField(label, value, password)
 
-        if (label == "CEP") {
-            CepInputField(
+        if (label in formattedFields) {
+            FormattedOutlinedTextField(
                 label = label,
                 value = value,
-                onValueChange = { newValue ->
-                    set_pers_data_val(i, formatFieldValue(label, newValue))
-                },
-                onSearchClick = {
-                    set_pers_data_val(i, "99999-999")
-                },
                 isError = errorMessage != null,
                 errorMessage = errorMessage,
-                modifier = Modifier.padding(vertical = 4.dp)
+                onValueChange = { newValue ->
+                    set_pers_data_val(i, newValue)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
             )
         } else {
             OutlinedTextField(
                 value = value,
                 onValueChange = { newValue ->
-                    set_pers_data_val(i, formatFieldValue(label, newValue))
+                    set_pers_data_val(i, newValue)
                 },
                 label = { Text(label) },
                 isError = errorMessage != null,
