@@ -31,9 +31,9 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -366,6 +366,14 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
     val personalDataValues = remember { personalDataLabels.map { mutableStateOf("") } }
     val descricao = remember { mutableStateOf("") }
     var showCreateAccountDialog by remember { mutableStateOf(false) }
+    var showPasswordMismatchDialog by remember { mutableStateOf(false) }
+
+    val passwordIndex = personalDataLabels.indexOf("Senha")
+    val confirmPasswordIndex = personalDataLabels.indexOf("Confirmar senha")
+
+    val passwordsDoNotMatch =
+        personalDataValues[passwordIndex].value !=
+                personalDataValues[confirmPasswordIndex].value
 
     val sel_exp_list : List<Sel_exp_opt> = listOf(
         Sel_exp_opt(
@@ -508,7 +516,13 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
 
             item {
                 Button(
-                    onClick = { showCreateAccountDialog = true },
+                    onClick = {
+                        if (passwordsDoNotMatch) {
+                            showPasswordMismatchDialog = true
+                        } else {
+                            showCreateAccountDialog = true
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Criar Conta")
@@ -527,6 +541,29 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
                 onConfirm = {
                     showCreateAccountDialog = false
                     navController.navigate(Screens.LOGIN_SCREEN)
+                }
+            )
+        }
+
+        if (showPasswordMismatchDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    showPasswordMismatchDialog = false
+                },
+                title = {
+                    Text("Não foi possível criar a conta")
+                },
+                text = {
+                    Text("Senhas não coincidem")
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showPasswordMismatchDialog = false
+                        }
+                    ) {
+                        Text("Entendi")
+                    }
                 }
             )
         }
