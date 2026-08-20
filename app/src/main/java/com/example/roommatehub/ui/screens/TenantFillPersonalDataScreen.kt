@@ -509,74 +509,91 @@ fun LazyListScope.TenantFillPersonalData(
 
     // Renderiza os Dropdowns dinamicamente
     itemsIndexed(sel_exp_list) { index, item ->
-        Box(modifier = Modifier.fillMaxWidth()) {
-            TextButton(
-                onClick = {
-                    when (index) {
-                        0 -> set_exp_sex(true)
-                        1 -> set_exp_civil_state(true)
-                        2 -> set_exp_children(true)
-                        3 -> set_exp_pets(true)
-                        4 -> set_exp_smoker(true)
-                        5 -> set_exp_vehicle(true)
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                        shape = MaterialTheme.shapes.small
-                    )
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = item.sel.value.ifEmpty { preferenceLabels[index] },
-                        color = if (item.sel.value.isEmpty()) {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
+        val isSelectionInvalid = item.sel.value !in item.opt
+
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                TextButton(
+                    onClick = {
+                        when (index) {
+                            0 -> set_exp_sex(true)
+                            1 -> set_exp_civil_state(true)
+                            2 -> set_exp_children(true)
+                            3 -> set_exp_pets(true)
+                            4 -> set_exp_smoker(true)
+                            5 -> set_exp_vehicle(true)
                         }
-                    )
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = "Abrir opções de ${preferenceLabels[index]}"
-                    )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            width = 1.dp,
+                            color = if (isSelectionInvalid) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                            },
+                            shape = MaterialTheme.shapes.small
+                        )
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = item.sel.value.ifEmpty { preferenceLabels[index] },
+                            color = if (isSelectionInvalid) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            }
+                        )
+                        Icon(
+                            imageVector = Icons.Default.ArrowDropDown,
+                            contentDescription = "Abrir opções de ${preferenceLabels[index]}"
+                        )
+                    }
+                }
+
+                DropdownMenu(
+                    expanded = item.exp.value,
+                    onDismissRequest = {
+                        when (index) {
+                            0 -> set_exp_sex(false)
+                            1 -> set_exp_civil_state(false)
+                            2 -> set_exp_children(false)
+                            3 -> set_exp_pets(false)
+                            4 -> set_exp_smoker(false)
+                            5 -> set_exp_vehicle(false)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    item.opt.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(option) },
+                            onClick = {
+                                when (index) {
+                                    0 -> { set_sel_sex(option); set_exp_sex(false) }
+                                    1 -> { set_sel_civil_state(option); set_exp_civil_state(false) }
+                                    2 -> { set_sel_children(option); set_exp_children(false) }
+                                    3 -> { set_sel_pets(option); set_exp_pets(false) }
+                                    4 -> { set_sel_smoker(option); set_exp_smoker(false) }
+                                    5 -> { set_sel_vehicle(option); set_exp_vehicle(false) }
+                                }
+                            }
+                        )
+                    }
                 }
             }
 
-            DropdownMenu(
-                expanded = item.exp.value,
-                onDismissRequest = {
-                    when (index) {
-                        0 -> set_exp_sex(false)
-                        1 -> set_exp_civil_state(false)
-                        2 -> set_exp_children(false)
-                        3 -> set_exp_pets(false)
-                        4 -> set_exp_smoker(false)
-                        5 -> set_exp_vehicle(false)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                item.opt.forEach { option ->
-                    DropdownMenuItem(
-                        text = { Text(option) },
-                        onClick = {
-                            when (index) {
-                                0 -> { set_sel_sex(option); set_exp_sex(false) }
-                                1 -> { set_sel_civil_state(option); set_exp_civil_state(false) }
-                                2 -> { set_sel_children(option); set_exp_children(false) }
-                                3 -> { set_sel_pets(option); set_exp_pets(false) }
-                                4 -> { set_sel_smoker(option); set_exp_smoker(false) }
-                                5 -> { set_sel_vehicle(option); set_exp_vehicle(false) }
-                            }
-                        }
-                    )
-                }
+            if (isSelectionInvalid) {
+                Text(
+                    text = "Pelo menos uma opção deve ser selecionada",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = 16.dp, top = 4.dp)
+                )
             }
         }
     }
@@ -674,6 +691,10 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
             opt =  listOf("Não", "Sim")
         )
     )
+
+    val hasInvalidPreferences = sel_exp_list.any { preference ->
+        preference.sel.value !in preference.opt
+    }
 
     val clearForm = {
         personalDataValues.forEach { it.value = "" }
@@ -796,7 +817,7 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
             item {
                 Button(
                     onClick = {
-                        if (hasInvalidFields) {
+                        if (hasInvalidFields || hasInvalidPreferences) {
                             showInvalidFieldsDialog = true
                         } else {
                             showCreateAccountDialog = true
