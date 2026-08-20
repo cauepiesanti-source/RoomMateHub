@@ -67,6 +67,172 @@ private val personalDataLabels = listOf(
     "Confirmar senha"
 )
 
+private val emailRegex =
+    Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+
+private fun onlyDigits(value: String, limit: Int): String =
+    value.filter { it.isDigit() }.take(limit)
+
+private fun formatCpf(value: String): String {
+    val digits = onlyDigits(value, 11)
+
+    return buildString {
+        digits.forEachIndexed { index, digit ->
+            append(digit)
+
+            when (index) {
+                2, 5 -> if (digits.length > index + 1) append("-")
+                8 -> if (digits.length > index + 1) append(".")
+            }
+        }
+    }
+}
+
+private fun formatRg(value: String): String {
+    val digits = onlyDigits(value, 7)
+
+    return buildString {
+        digits.forEachIndexed { index, digit ->
+            append(digit)
+
+            when (index) {
+                0, 3 -> if (digits.length > index + 1) append(".")
+            }
+        }
+    }
+}
+
+private fun formatBirthDate(value: String): String {
+    val digits = onlyDigits(value, 8)
+
+    return buildString {
+        digits.forEachIndexed { index, digit ->
+            append(digit)
+
+            if ((index == 1 || index == 3) && digits.length > index + 1) {
+                append("/")
+            }
+        }
+    }
+}
+
+private fun formatPhone(value: String): String {
+    val digits = onlyDigits(value, 11)
+
+    return buildString {
+        if (digits.isNotEmpty()) append("(")
+
+        append(digits.take(2))
+
+        if (digits.length >= 2) append(")")
+
+        if (digits.length > 2) {
+            append(" ")
+            append(digits.substring(2, minOf(7, digits.length)))
+        }
+
+        if (digits.length > 7) {
+            append("-")
+            append(digits.substring(7))
+        }
+    }
+}
+
+private fun formatCep(value: String): String {
+    val digits = onlyDigits(value, 8)
+
+    return buildString {
+        digits.forEachIndexed { index, digit ->
+            append(digit)
+
+            if (index == 4 && digits.length > index + 1) {
+                append("-")
+            }
+        }
+    }
+}
+
+private fun formatFieldValue(label: String, value: String): String =
+    when (label) {
+        "CPF" -> formatCpf(value)
+        "RG" -> formatRg(value)
+        "Data de Nascimento" -> formatBirthDate(value)
+        "Telefone" -> formatPhone(value)
+        "CEP" -> formatCep(value)
+        else -> value
+    }
+
+private fun isCapitalizedLetters(value: String, maxLength: Int): Boolean =
+    value.isNotEmpty() &&
+            value.length < maxLength &&
+            value.first().isUpperCase() &&
+            value.all { it.isLetter() }
+
+private fun validateTenantField(
+    label: String,
+    value: String,
+    password: String
+): String? =
+    when (label) {
+        "Nome" ->
+            if (isCapitalizedLetters(value, 20)) null
+            else "Use apenas letras, com inicial maiúscula e até 19 caracteres."
+
+        "Sobrenome" ->
+            if (value.isNotEmpty() && value.length < 50 && value.all { it.isLetter() }) null
+            else "Use apenas letras e até 49 caracteres."
+
+        "CPF" ->
+            if (value.matches(Regex("\\d{3}-\\d{3}-\\d{3}\\.\\d{2}"))) null
+            else "CPF inválido. Use o formato 123-456-789.01."
+
+        "RG" ->
+            if (value.matches(Regex("\\d\\.\\d{3}\\.\\d{3}"))) null
+            else "RG inválido. Use o formato 1.234.567."
+
+        "Data de Nascimento" ->
+            if (value.matches(Regex("\\d{2}/\\d{2}/\\d{4}"))) null
+            else "Use o formato DD/MM/AAAA."
+
+        "Telefone" ->
+            if (value.matches(Regex("\\(\\d{2}\\) \\d{5}-\\d{4}"))) null
+            else "Use o formato (12) 12345-6789."
+
+        "Nacionalidade", "Profisssão", "Formação", "Estado", "Cidade" ->
+            if (isCapitalizedLetters(value, 30)) null
+            else "Use apenas letras, com inicial maiúscula e até 29 caracteres."
+
+        "CEP" ->
+            if (value.matches(Regex("\\d{5}-\\d{3}"))) null
+            else "CEP inválido. Use o formato 12345-678."
+
+        "Email" ->
+            if (value.isNotEmpty() && value.length < 100 && emailRegex.matches(value)) null
+            else "Informe um e-mail válido, como nome@dominio.com."
+
+        "Nome de usuário" ->
+            if (
+                value.isNotEmpty() &&
+                value.length < 20 &&
+                value.matches(Regex("[A-Za-z0-9._]+"))
+            ) null
+            else "Use letras, números, ponto ou sublinhado; máximo de 19 caracteres."
+
+        "Senha" ->
+            if (value.isNotEmpty() && value.length < 20) null
+            else "A senha deve conter entre 1 e 19 caracteres."
+
+        "Confirmar senha" ->
+            if (value.isNotEmpty() && value == password) null
+            else "Senhas não coincidem."
+
+        else -> null
+    }
+
+private fun validateDescription(value: String): String? =
+    if (value.isNotEmpty() && value.length < 200) null
+    else "A descrição deve conter entre 1 e 199 caracteres."
+
 private val preferenceLabels = listOf(
     "Sexo", "Estado civil", "Filho(s)?",
     "Pet(s)?", "Fumante", "Possui veículo?"
@@ -84,6 +250,8 @@ data class DropdownData(
 fun CepInputField(
     label: String,
     value: String,
+    isError: Boolean,
+    errorMessage: String?,
     onValueChange: (String) -> Unit,
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -102,6 +270,12 @@ fun CepInputField(
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                 errorContainerColor = MaterialTheme.colorScheme.surfaceVariant
             ),
+            isError = isError,
+            supportingText = {
+                errorMessage?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error)
+                }
+            },
             modifier = Modifier.weight(1f) // Ocupa todo o espaço restante
         )
 
@@ -172,75 +346,47 @@ fun LazyListScope.TenantFillPersonalData(
         Text(text = "Informações Pessoais")
     }
     items(personalDataLabels.size) { i ->
-        if(personalDataLabels[i] == "CEP") {
-            // Renderiza o componente CEP especial
-            CepInputField(
-                label = personalDataLabels[i],
-                value = pers_data_val[i].value,
-                onValueChange = { newValue ->
+        val label = personalDataLabels[i]
+        val value = pers_data_val[i].value
+        val password = pers_data_val[personalDataLabels.indexOf("Senha")].value
+        val errorMessage = validateTenantField(label, value, password)
 
-                   set_pers_data_val(i, newValue)
+        if (label == "CEP") {
+            CepInputField(
+                label = label,
+                value = value,
+                onValueChange = { newValue ->
+                    set_pers_data_val(i, formatFieldValue(label, newValue))
                 },
                 onSearchClick = {
-                    // TODO: Chamar a função de buscar CEP, por exemplo:
-                    // searchCep(context, valueState.value)
-                    // Ou, se for buscar via GPS, você chamaria a função que fizemos antes:
-                    // getCurrentLocationAndAddress(context, onSuccess = {...}, onFailure = {...})
-
-                    // Exemplo de ação ao clicar:
-                    println("Buscar CEP clicado para o CEP: ${pers_data_val[i].value}")
-
-                    // Se o CEP for preenchido com o endereço
                     set_pers_data_val(i, "99999-999")
-//                    personalDataValues[i].value = "99999-999" // Exemplo
                 },
+                isError = errorMessage != null,
+                errorMessage = errorMessage,
                 modifier = Modifier.padding(vertical = 4.dp)
             )
-
-        }
-        else {
-            if (personalDataLabels[i] == "Confirmar senha") {
-                OutlinedTextField(
-                    value = pers_data_val[i].value,
-                    onValueChange = { newValue ->
-                        set_pers_data_val(i, newValue)
-                    },
-                    label = { Text("Confirmar senha") },
-                    isError = passwordsDoNotMatch,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        errorContainerColor = MaterialTheme.colorScheme.surfaceVariant
-                    ),
-                    supportingText = {
-                        if (passwordsDoNotMatch) {
-                            Text(
-                                text = "Senhas não coincidem",
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                )
-            } else {
-                OutlinedTextField(
-                    value = pers_data_val[i].value,
-                    onValueChange = { newValue ->
-                        set_pers_data_val(i, newValue)
-                    },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        errorContainerColor = MaterialTheme.colorScheme.surfaceVariant
-                    ),
-                    label = { Text(personalDataLabels[i]) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                )
-            }
+        } else {
+            OutlinedTextField(
+                value = value,
+                onValueChange = { newValue ->
+                    set_pers_data_val(i, formatFieldValue(label, newValue))
+                },
+                label = { Text(label) },
+                isError = errorMessage != null,
+                supportingText = {
+                    errorMessage?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    errorContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+            )
         }
     }
     item{
@@ -325,6 +471,7 @@ fun LazyListScope.TenantFillPersonalData(
         Text(text = "Descrição Pessoal")
     }
     item{
+        val descriptionError = validateDescription(description.value)
         OutlinedTextField(
             value = description.value,
             onValueChange = { newDescription ->
@@ -336,6 +483,12 @@ fun LazyListScope.TenantFillPersonalData(
                 errorContainerColor = MaterialTheme.colorScheme.surfaceVariant
             ),
             label = { Text("Descrição") },
+            isError = descriptionError != null,
+            supportingText = {
+                descriptionError?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error)
+                }
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 4.dp)
@@ -366,7 +519,7 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
     val personalDataValues = remember { personalDataLabels.map { mutableStateOf("") } }
     val descricao = remember { mutableStateOf("") }
     var showCreateAccountDialog by remember { mutableStateOf(false) }
-    var showPasswordMismatchDialog by remember { mutableStateOf(false) }
+    var showInvalidFieldsDialog by remember { mutableStateOf(false) }
 
     val passwordIndex = personalDataLabels.indexOf("Senha")
     val confirmPasswordIndex = personalDataLabels.indexOf("Confirmar senha")
@@ -462,6 +615,18 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
         descricao.value = newDesc
     }
 
+    val password = personalDataValues[
+        personalDataLabels.indexOf("Senha")
+    ].value
+
+    val hasInvalidFields =
+        personalDataLabels.indices.any { index ->
+            validateTenantField(
+                label = personalDataLabels[index],
+                value = personalDataValues[index].value,
+                password = password
+            ) != null
+        } || validateDescription(descricao.value) != null
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -517,8 +682,8 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
             item {
                 Button(
                     onClick = {
-                        if (passwordsDoNotMatch) {
-                            showPasswordMismatchDialog = true
+                        if (hasInvalidFields) {
+                            showInvalidFieldsDialog = true
                         } else {
                             showCreateAccountDialog = true
                         }
@@ -545,21 +710,21 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
             )
         }
 
-        if (showPasswordMismatchDialog) {
+        if (showInvalidFieldsDialog) {
             AlertDialog(
                 onDismissRequest = {
-                    showPasswordMismatchDialog = false
+                    showInvalidFieldsDialog = false
                 },
                 title = {
-                    Text("Não foi possível criar a conta")
+                    Text("Dados inválidos")
                 },
                 text = {
-                    Text("Senhas não coincidem")
+                    Text("Um ou mais campos estão com valores inválidos.")
                 },
                 confirmButton = {
                     Button(
                         onClick = {
-                            showPasswordMismatchDialog = false
+                            showInvalidFieldsDialog = false
                         }
                     ) {
                         Text("Entendi")

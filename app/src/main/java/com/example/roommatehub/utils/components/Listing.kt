@@ -748,24 +748,24 @@ fun OwnerCreateListing( navController: NavController, modifier: Modifier = Modif
             if(propertyDataLabels[i] == "CEP")
             {
                 // Renderiza o componente CEP especial
-                CepInputField(
-                    label = propertyDataLabels[i],
-                    value = propertyDataValues[i].value,
-                    onValueChange = { propertyDataValues[i].value = it },
-                    onSearchClick = {
-                        // TODO: Chamar a função de buscar CEP, por exemplo:
-                        // searchCep(context, valueState.value)
-                        // Ou, se for buscar via GPS, você chamaria a função que fizemos antes:
-                        // getCurrentLocationAndAddress(context, onSuccess = {...}, onFailure = {...})
-
-                        // Exemplo de ação ao clicar:
-                        println("Buscar CEP clicado para o CEP: ${propertyDataValues[i].value}")
-
-                        // Se o CEP for preenchido com o endereço
-                        propertyDataValues[i].value = "99999-999" // Exemplo
-                    },
-                    modifier = Modifier.padding(vertical = 4.dp)
-                )
+//                CepInputField(
+//                    label = propertyDataLabels[i],
+//                    value = propertyDataValues[i].value,
+//                    onValueChange = { propertyDataValues[i].value = it },
+//                    onSearchClick = {
+//                        // TODO: Chamar a função de buscar CEP, por exemplo:
+//                        // searchCep(context, valueState.value)
+//                        // Ou, se for buscar via GPS, você chamaria a função que fizemos antes:
+//                        // getCurrentLocationAndAddress(context, onSuccess = {...}, onFailure = {...})
+//
+//                        // Exemplo de ação ao clicar:
+//                        println("Buscar CEP clicado para o CEP: ${propertyDataValues[i].value}")
+//
+//                        // Se o CEP for preenchido com o endereço
+//                        propertyDataValues[i].value = "99999-999" // Exemplo
+//                    },
+//                    modifier = Modifier.padding(vertical = 4.dp)
+//                )
             }
             else {
                 TextField(
@@ -856,24 +856,24 @@ fun OwnerEditListing(navController: NavController, modifier: Modifier = Modifier
             if(propertyDataLabels[i] == "CEP")
             {
                 // Renderiza o componente CEP especial
-                CepInputField(
-                    label = propertyDataLabels[i],
-                    value = propertyDataValues[i].value,
-                    onValueChange = { propertyDataValues[i].value = it },
-                    onSearchClick = {
-                        // TODO: Chamar a função de buscar CEP, por exemplo:
-                        // searchCep(context, valueState.value)
-                        // Ou, se for buscar via GPS, você chamaria a função que fizemos antes:
-                        // getCurrentLocationAndAddress(context, onSuccess = {...}, onFailure = {...})
-
-                        // Exemplo de ação ao clicar:
-                        println("Buscar CEP clicado para o CEP: ${propertyDataValues[i].value}")
-
-                        // Se o CEP for preenchido com o endereço
-                        propertyDataValues[i].value = "99999-999" // Exemplo
-                    },
-                    modifier = Modifier.padding(vertical = 4.dp)
-                )
+//                CepInputField(
+//                    label = propertyDataLabels[i],
+//                    value = propertyDataValues[i].value,
+//                    onValueChange = { propertyDataValues[i].value = it },
+//                    onSearchClick = {
+//                        // TODO: Chamar a função de buscar CEP, por exemplo:
+//                        // searchCep(context, valueState.value)
+//                        // Ou, se for buscar via GPS, você chamaria a função que fizemos antes:
+//                        // getCurrentLocationAndAddress(context, onSuccess = {...}, onFailure = {...})
+//
+//                        // Exemplo de ação ao clicar:
+//                        println("Buscar CEP clicado para o CEP: ${propertyDataValues[i].value}")
+//
+//                        // Se o CEP for preenchido com o endereço
+//                        propertyDataValues[i].value = "99999-999" // Exemplo
+//                    },
+//                    modifier = Modifier.padding(vertical = 4.dp)
+//                )
             }
             else {
                 TextField(
