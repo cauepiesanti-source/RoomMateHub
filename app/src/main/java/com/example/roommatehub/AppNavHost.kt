@@ -89,9 +89,6 @@ fun AppNavHost() {
         composable(Screens.TENANT_FILL_PERSONAL_DATA_SCREEN) {
             TenantFillPersonalDataScreen(navController = navController)
         }
-        composable(Screens.TENANT_CREATE_ACCOUNT_SCREEN) {
-            TenantCreateAccountScreen(navController = navController)
-        }
         composable(Screens.TENANT_MAIN_SCREEN) {
             TenantMainScreen(navController = navController)
         }

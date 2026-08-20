@@ -41,6 +41,7 @@ import com.example.roommatehub.utils.Screens
 import com.example.roommatehub.utils.components.Set_exp_sex
 import com.example.roommatehub.utils.components.Set_pers_data_val
 import com.example.roommatehub.utils.components.Set_sel_sex
+import com.example.roommatehub.utils.components.AccountCreationConfirmationDialog
 
 
 private val personalDataLabels = listOf(
@@ -56,8 +57,8 @@ private val personalDataLabels = listOf(
     "CEP",
     "Estado",
     "Cidade",
-    "Nome de usuário",
     "Email",
+    "Nome de usuário",
     "Senha",
     "Confirmar senha"
 )
@@ -313,6 +314,7 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
     // Lista de estados para cada campo
     val personalDataValues = remember { personalDataLabels.map { mutableStateOf("") } }
     val descricao = remember { mutableStateOf("") }
+    var showCreateAccountDialog by remember { mutableStateOf(false) }
 
     val sel_exp_list : List<Sel_exp_opt> = listOf(
         Sel_exp_opt(
@@ -346,6 +348,17 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
             opt =  listOf("Não", "Sim")
         )
     )
+
+    val clearForm = {
+        personalDataValues.forEach { it.value = "" }
+
+        sel_exp_list.forEach { preference ->
+            preference.sel.value = ""
+            preference.exp.value = false
+        }
+
+        descricao.value = ""
+    }
 
     val set_exp_sex: Set_exp_sex = { state ->
         sel_exp_list[0].exp.value = state
@@ -429,21 +442,9 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
                 set_description = set_description
             )
 
-            // Alterar esse item para limpar todos os campos
-            item{
+            item {
                 Button(
-                    onClick = {
-
-                        for (i in 0 until pers_data_val.size)
-                        {
-                            set_pers_data_val(i, "")
-                        }
-                        set_exp_cont(false)
-//                set_exp_sex(false)
-                        set_sel_cont("")
-//                set_sel_sex("")
-
-                    },
+                    onClick = clearForm,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.Red
 
@@ -456,12 +457,27 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
 
             item {
                 Button(
-                    onClick = { navController.navigate(Screens.TENANT_CREATE_ACCOUNT_SCREEN) },
+                    onClick = { showCreateAccountDialog = true },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Seguinte")
+                    Text("Criar Conta")
                 }
             }
+
+        }
+
+        if (showCreateAccountDialog) {
+            AccountCreationConfirmationDialog(
+                email = pers_data_val[personalDataLabels.indexOf("Email")].value,
+                password = pers_data_val[personalDataLabels.indexOf("Senha")].value,
+                onDismiss = {
+                    showCreateAccountDialog = false
+                },
+                onConfirm = {
+                    showCreateAccountDialog = false
+                    navController.navigate(Screens.LOGIN_SCREEN)
+                }
+            )
         }
 
     }
