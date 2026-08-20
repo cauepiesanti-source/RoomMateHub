@@ -35,6 +35,8 @@ import androidx.compose.material3.TextField
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import com.example.roommatehub.utils.Screens
@@ -468,8 +470,8 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
 
         if (showCreateAccountDialog) {
             AccountCreationConfirmationDialog(
-                email = pers_data_val[personalDataLabels.indexOf("Email")].value,
-                password = pers_data_val[personalDataLabels.indexOf("Senha")].value,
+                email = personalDataValues[personalDataLabels.indexOf("Email")].value,
+                password = personalDataValues[personalDataLabels.indexOf("Senha")].value,
                 onDismiss = {
                     showCreateAccountDialog = false
                 },
