@@ -32,6 +32,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -91,10 +93,15 @@ fun CepInputField(
         horizontalArrangement = Arrangement.spacedBy(8.dp) // Espaço entre o campo e o botão
     ) {
         // Campo de Texto (ocupa a maior parte da largura)
-        TextField(
+        OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
             label = { Text(label) },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                errorContainerColor = MaterialTheme.colorScheme.surfaceVariant
+            ),
             modifier = Modifier.weight(1f) // Ocupa todo o espaço restante
         )
 
@@ -154,6 +161,13 @@ fun LazyListScope.TenantFillPersonalData(
 
     )
 {
+    val passwordIndex = personalDataLabels.indexOf("Senha")
+    val confirmPasswordIndex = personalDataLabels.indexOf("Confirmar senha")
+
+    val passwordsDoNotMatch =
+        pers_data_val[confirmPasswordIndex].value.isNotEmpty() &&
+                pers_data_val[passwordIndex].value != pers_data_val[confirmPasswordIndex].value
+
     item{
         Text(text = "Informações Pessoais")
     }
@@ -185,18 +199,48 @@ fun LazyListScope.TenantFillPersonalData(
 
         }
         else {
-            // Renderiza os outros campos normalmente
-            TextField(
-                value = pers_data_val[i].value,
-                onValueChange = { newValue ->
-                    set_pers_data_val(i, newValue)
-                },
-                label = { Text(personalDataLabels[i]) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp)
-            )
-
+            if (personalDataLabels[i] == "Confirmar senha") {
+                OutlinedTextField(
+                    value = pers_data_val[i].value,
+                    onValueChange = { newValue ->
+                        set_pers_data_val(i, newValue)
+                    },
+                    label = { Text("Confirmar senha") },
+                    isError = passwordsDoNotMatch,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        errorContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                    ),
+                    supportingText = {
+                        if (passwordsDoNotMatch) {
+                            Text(
+                                text = "Senhas não coincidem",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                )
+            } else {
+                OutlinedTextField(
+                    value = pers_data_val[i].value,
+                    onValueChange = { newValue ->
+                        set_pers_data_val(i, newValue)
+                    },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        errorContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                    ),
+                    label = { Text(personalDataLabels[i]) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                )
+            }
         }
     }
     item{
@@ -281,11 +325,16 @@ fun LazyListScope.TenantFillPersonalData(
         Text(text = "Descrição Pessoal")
     }
     item{
-        TextField(
+        OutlinedTextField(
             value = description.value,
             onValueChange = { newDescription ->
                 set_description(newDescription)
             },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                errorContainerColor = MaterialTheme.colorScheme.surfaceVariant
+            ),
             label = { Text("Descrição") },
             modifier = Modifier
                 .fillMaxWidth()
