@@ -70,6 +70,14 @@ private val personalDataLabels = listOf(
     "Confirmar senha"
 )
 
+private const val MAX_NAME_LENGTH = 20
+private const val MAX_LAST_NAME_LENGTH = 50
+private const val MAX_GENERAL_TEXT_LENGTH = 30
+private const val MAX_EMAIL_LENGTH = 100
+private const val MAX_USERNAME_LENGTH = 20
+private const val MAX_PASSWORD_LENGTH = 20
+private const val MAX_DESCRIPTION_LENGTH = 200
+
 private val emailRegex =
     Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
 
@@ -178,12 +186,16 @@ private fun validateTenantField(
 ): String? =
     when (label) {
         "Nome" ->
-            if (isCapitalizedLetters(value, 20)) null
-            else "Use apenas letras, com inicial maiúscula e até 19 caracteres."
+            if (isCapitalizedLetters(value, MAX_NAME_LENGTH)) null
+            else "Use apenas letras, com inicial maiúscula e até $MAX_NAME_LENGTH caracteres."
 
         "Sobrenome" ->
-            if (value.isNotEmpty() && value.length <= 50 && value.all { it.isLetter() }) null
-            else "Use apenas letras e até 49 caracteres."
+            if (
+                value.isNotEmpty() &&
+                value.length <= MAX_LAST_NAME_LENGTH &&
+                value.all { it.isLetter() }
+            ) null
+            else "Use apenas letras e até $MAX_LAST_NAME_LENGTH caracteres."
 
         "CPF" ->
             if (value.matches(Regex("\\d{3}-\\d{3}-\\d{3}\\.\\d{2}"))) null
@@ -202,28 +214,32 @@ private fun validateTenantField(
             else "Use o formato (12) 12345-6789."
 
         "Nacionalidade", "Profisssão", "Formação", "Estado", "Cidade" ->
-            if (isCapitalizedLetters(value, 30)) null
-            else "Use apenas letras, com inicial maiúscula e até 29 caracteres."
+            if (isCapitalizedLetters(value, MAX_GENERAL_TEXT_LENGTH)) null
+            else "Use apenas letras, com inicial maiúscula e até $MAX_GENERAL_TEXT_LENGTH caracteres."
 
         "CEP" ->
             if (value.matches(Regex("\\d{5}-\\d{3}"))) null
             else "CEP inválido. Use o formato 12345-678."
 
         "Email" ->
-            if (value.isNotEmpty() && value.length <= 100 && emailRegex.matches(value)) null
-            else "Informe um e-mail válido, como nome@dominio.com."
+            if (
+                value.isNotEmpty() &&
+                value.length <= MAX_EMAIL_LENGTH &&
+                emailRegex.matches(value)
+            ) null
+            else "Informe um e-mail válido, com até $MAX_EMAIL_LENGTH caracteres."
 
         "Nome de usuário" ->
             if (
                 value.isNotEmpty() &&
-                value.length <= 20 &&
+                value.length <= MAX_USERNAME_LENGTH &&
                 value.matches(Regex("[A-Za-z0-9._]+"))
             ) null
-            else "Use letras, números, ponto ou sublinhado; máximo de 19 caracteres."
+            else "Use letras, números, ponto ou sublinhado; máximo de $MAX_USERNAME_LENGTH caracteres."
 
         "Senha" ->
-            if (value.isNotEmpty() && value.length <= 20) null
-            else "A senha deve conter entre 1 e 19 caracteres."
+            if (value.isNotEmpty() && value.length <= MAX_PASSWORD_LENGTH) null
+            else "A senha deve conter entre 1 e $MAX_PASSWORD_LENGTH caracteres."
 
         "Confirmar senha" ->
             if (value.isNotEmpty() && value == password) null
@@ -233,15 +249,14 @@ private fun validateTenantField(
     }
 
 private fun validateDescription(value: String): String? =
-    if (value.isNotEmpty() && value.length <= 200) null
-    else "A descrição deve conter entre 1 e 199 caracteres."
+    if (value.isNotEmpty() && value.length <= MAX_DESCRIPTION_LENGTH) null
+    else "A descrição deve conter entre 1 e $MAX_DESCRIPTION_LENGTH caracteres."
 
 private val formattedFields = setOf(
     "CPF",
     "RG",
     "Data de Nascimento",
-    "Telefone",
-    "CEP"
+    "Telefone"
 )
 
 private fun formattedCursorPosition(
@@ -356,22 +371,13 @@ fun CepInputField(
         horizontalArrangement = Arrangement.spacedBy(8.dp) // Espaço entre o campo e o botão
     ) {
         // Campo de Texto (ocupa a maior parte da largura)
-        OutlinedTextField(
+        FormattedOutlinedTextField(
+            label = label,
             value = value,
-            onValueChange = onValueChange,
-            label = { Text(label) },
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                errorContainerColor = MaterialTheme.colorScheme.surfaceVariant
-            ),
             isError = isError,
-            supportingText = {
-                errorMessage?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error)
-                }
-            },
-            modifier = Modifier.weight(1f) // Ocupa todo o espaço restante
+            errorMessage = errorMessage,
+            onValueChange = onValueChange,
+            modifier = Modifier.weight(1f)
         )
 
         // Botão
@@ -446,7 +452,21 @@ fun LazyListScope.TenantFillPersonalData(
         val password = pers_data_val[personalDataLabels.indexOf("Senha")].value
         val errorMessage = validateTenantField(label, value, password)
 
-        if (label in formattedFields) {
+        if (label == "CEP") {
+            CepInputField(
+                label = label,
+                value = value,
+                isError = errorMessage != null,
+                errorMessage = errorMessage,
+                onValueChange = { newValue ->
+                    set_pers_data_val(i, newValue)
+                },
+                onSearchClick = {
+                    set_pers_data_val(i, "99999-999")
+                },
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+        } else if (label in formattedFields) {
             FormattedOutlinedTextField(
                 label = label,
                 value = value,
