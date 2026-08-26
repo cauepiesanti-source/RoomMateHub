@@ -46,6 +46,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import android.Manifest
+import com.google.android.gms.location.LocationServices
 import com.example.roommatehub.utils.Screens
 import com.example.roommatehub.utils.components.Set_exp_sex
 import com.example.roommatehub.utils.components.Set_pers_data_val
@@ -380,13 +387,13 @@ fun CepInputField(
     errorMessage: String?,
     onValueChange: (String) -> Unit,
     onSearchClick: () -> Unit,
+    isSearchingCep: Boolean,
     modifier: Modifier = Modifier
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp) // Espaço entre o campo e o botão
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Campo de Texto (ocupa a maior parte da largura)
         FormattedOutlinedTextField(
             label = label,
             value = value,
@@ -396,15 +403,17 @@ fun CepInputField(
             modifier = Modifier.weight(1f)
         )
 
-        // Botão
         Button(
             onClick = onSearchClick,
-            enabled = !isSearching,
+            enabled = !isSearchingCep,
             modifier = Modifier
                 .alignByBaseline()
                 .padding(top = 8.dp)
         ) {
-            Text(if (isSearching) "Buscando..." else "Buscar")
+            Text(
+                if (isSearchingCep) "Buscando..."
+                else "Buscar"
+            )
         }
     }
 }
@@ -428,6 +437,28 @@ data class Sel_exp_opt(
     val exp: MutableState<Boolean>,
     val opt: List<String>
 )
+
+fun performCepSearch() {
+    cepErrorMessage = null
+    isSearchingCep = true
+
+    findCepFromCurrentLocation(
+        context = context,
+        locationClient = locationClient,
+
+        onCepFound = { cep ->
+            isSearchingCep = false
+
+            val cepIndex = personalDataLabels.indexOf("CEP")
+            personalDataValues[cepIndex].value = cep
+        },
+
+        onError = { error ->
+            isSearchingCep = false
+            cepErrorMessage = error
+        }
+    )
+}
 
 fun LazyListScope.TenantFillPersonalData(
     sel_exp_list: List<Sel_exp_opt>,
@@ -477,6 +508,7 @@ fun LazyListScope.TenantFillPersonalData(
                     set_pers_data_val(i, newValue)
                 },
                 onSearchClick = onSearchCep,
+                isSearchingCep = isSearchingCep,
                 modifier = Modifier.padding(vertical = 4.dp)
             )
         } else if (label in formattedFields) {
@@ -644,6 +676,12 @@ fun LazyListScope.TenantFillPersonalData(
 @Composable
 fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifier = Modifier) {
 
+    val context = LocalContext.current
+
+    val locationClient = remember {
+        LocationServices.getFusedLocationProviderClient(context)
+    }
+
     val dropdownItemsState = remember {
         mutableStateListOf(
             DropdownData(id = "sex", label = "Sexo", options = listOf("Masculino", "Feminino", "Outro")),
@@ -664,6 +702,14 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
     val descricao = remember { mutableStateOf("") }
     var showCreateAccountDialog by remember { mutableStateOf(false) }
     var showInvalidFieldsDialog by remember { mutableStateOf(false) }
+
+    var isSearchingCep by remember {
+        mutableStateOf(false)
+    }
+
+    var cepErrorMessage by remember {
+        mutableStateOf<String?>(null)
+    }
 
     val auth = FirebaseAuth.getInstance()
 
