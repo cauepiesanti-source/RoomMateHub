@@ -62,7 +62,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
-
+import com.example.roommatehub.utils.components.findCepFromCurrentLocation
 private val personalDataLabels = listOf(
     "Nome",
     "Sobrenome",
@@ -438,28 +438,6 @@ data class Sel_exp_opt(
     val opt: List<String>
 )
 
-fun performCepSearch() {
-    cepErrorMessage = null
-    isSearchingCep = true
-
-    findCepFromCurrentLocation(
-        context = context,
-        locationClient = locationClient,
-
-        onCepFound = { cep ->
-            isSearchingCep = false
-
-            val cepIndex = personalDataLabels.indexOf("CEP")
-            personalDataValues[cepIndex].value = cep
-        },
-
-        onError = { error ->
-            isSearchingCep = false
-            cepErrorMessage = error
-        }
-    )
-}
-
 fun LazyListScope.TenantFillPersonalData(
     sel_exp_list: List<Sel_exp_opt>,
     pers_data_val: List<MutableState<String>>,
@@ -709,6 +687,63 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
 
     var cepErrorMessage by remember {
         mutableStateOf<String?>(null)
+    }
+
+    val cepIndex = personalDataLabels.indexOf("CEP")
+
+    val fetchCepFromDevice = {
+        cepErrorMessage = null
+        isSearchingCep = true
+
+        findCepFromCurrentLocation(
+            context = context,
+            locationClient = locationClient,
+            onCepFound = { cep ->
+                personalDataValues[cepIndex].value = cep
+                isSearchingCep = false
+            },
+            onError = { message ->
+                cepErrorMessage = message
+                isSearchingCep = false
+            }
+        )
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val locationPermissionGranted =
+            permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                    permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+
+        if (locationPermissionGranted) {
+            fetchCepFromDevice()
+        } else {
+            cepErrorMessage = "Permissão de localização não concedida."
+        }
+    }
+
+    val searchCep = {
+        val hasLocationPermission =
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    ) == PackageManager.PERMISSION_GRANTED
+
+        if (hasLocationPermission) {
+            fetchCepFromDevice()
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
     }
 
     val auth = FirebaseAuth.getInstance()
@@ -991,6 +1026,29 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
                     Button(
                         onClick = {
                             authErrorMessage = null
+                        }
+                    ) {
+                        Text("Entendi")
+                    }
+                }
+            )
+        }
+
+        cepErrorMessage?.let { message ->
+            AlertDialog(
+                onDismissRequest = {
+                    cepErrorMessage = null
+                },
+                title = {
+                    Text("Não foi possível buscar o CEP")
+                },
+                text = {
+                    Text(message)
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            cepErrorMessage = null
                         }
                     ) {
                         Text("Entendi")

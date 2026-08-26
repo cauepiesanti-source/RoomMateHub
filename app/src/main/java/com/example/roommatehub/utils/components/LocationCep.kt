@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.Priority
 import java.util.Locale
+import android.util.Log
 
 
 @SuppressLint("MissingPermission")
@@ -77,6 +78,25 @@ private fun reverseGeocode(
     val geocoder = Geocoder(context, Locale.forLanguageTag("pt-BR"))
 
     fun handleAddresses(addresses: List<Address>) {
+
+        Log.d("LocationCep", "Quantidade de endereços: ${addresses.size}")
+
+        addresses.forEachIndexed { index, address ->
+            Log.d(
+                "LocationCep",
+                """
+            Address $index:
+            latitude = ${address.latitude}
+            longitude = ${address.longitude}
+            postalCode = ${address.postalCode}
+            addressLine = ${address.getAddressLine(0)}
+            locality = ${address.locality}
+            adminArea = ${address.adminArea}
+            countryCode = ${address.countryCode}
+            """.trimIndent()
+            )
+        }
+
         val cep = addresses.firstOrNull()
             ?.postalCode
             ?.filter { it.isDigit() }
