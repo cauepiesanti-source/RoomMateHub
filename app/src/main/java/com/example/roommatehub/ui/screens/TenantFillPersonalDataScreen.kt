@@ -49,6 +49,10 @@ import com.example.roommatehub.utils.components.Set_exp_sex
 import com.example.roommatehub.utils.components.Set_pers_data_val
 import com.example.roommatehub.utils.components.Set_sel_sex
 import com.example.roommatehub.utils.components.AccountCreationConfirmationDialog
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 
 
 private val personalDataLabels = listOf(
@@ -75,6 +79,7 @@ private const val MAX_LAST_NAME_LENGTH = 50
 private const val MAX_GENERAL_TEXT_LENGTH = 30
 private const val MAX_EMAIL_LENGTH = 100
 private const val MAX_USERNAME_LENGTH = 20
+private const val MIN_PASSWORD_LENGTH = 6
 private const val MAX_PASSWORD_LENGTH = 20
 private const val MAX_DESCRIPTION_LENGTH = 200
 
@@ -238,8 +243,8 @@ private fun validateTenantField(
             else "Use letras, números, ponto ou sublinhado; máximo de $MAX_USERNAME_LENGTH caracteres."
 
         "Senha" ->
-            if (value.isNotEmpty() && value.length <= MAX_PASSWORD_LENGTH) null
-            else "A senha deve conter entre 1 e $MAX_PASSWORD_LENGTH caracteres."
+            if (value.length in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH) null
+            else "A senha deve conter entre $MIN_PASSWORD_LENGTH e $MAX_PASSWORD_LENGTH caracteres."
 
         "Confirmar senha" ->
             if (value.isNotEmpty() && value == password) null
@@ -652,6 +657,11 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
     var showCreateAccountDialog by remember { mutableStateOf(false) }
     var showInvalidFieldsDialog by remember { mutableStateOf(false) }
 
+    val auth = FirebaseAuth.getInstance()
+
+    var isCreatingAccount by remember { mutableStateOf(false) }
+    var authErrorMessage by remember { mutableStateOf<String?>(null) }
+
     val passwordIndex = personalDataLabels.indexOf("Senha")
     val confirmPasswordIndex = personalDataLabels.indexOf("Confirmar senha")
 
@@ -839,8 +849,50 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
                     showCreateAccountDialog = false
                 },
                 onConfirm = {
-                    showCreateAccountDialog = false
-                    navController.navigate(Screens.LOGIN_SCREEN)
+                    if (!isCreatingAccount) {
+                        isCreatingAccount = true
+
+                        val email = personalDataValues[
+                            personalDataLabels.indexOf("Email")
+                        ].value
+
+                        val password = personalDataValues[
+                            personalDataLabels.indexOf("Senha")
+                        ].value
+
+                        auth.createUserWithEmailAndPassword(email, password)
+                            .addOnCompleteListener { task ->
+                                isCreatingAccount = false
+
+                                if (task.isSuccessful) {
+                                    showCreateAccountDialog = false
+
+                                    // A criação já autentica o usuário.
+                                    // Desconectamos para que ele entre manualmente na LoginScreen.
+                                    auth.signOut()
+
+                                    navController.navigate(Screens.LOGIN_SCREEN) {
+                                        popUpTo(Screens.CHOOSE_ACCOUNT_TYPE_SCREEN) {
+                                            inclusive = true
+                                        }
+                                    }
+                                } else {
+                                    authErrorMessage = when (task.exception) {
+                                        is FirebaseAuthUserCollisionException ->
+                                            "Este e-mail já possui uma conta."
+
+                                        is FirebaseAuthWeakPasswordException ->
+                                            "A senha não atende aos requisitos de segurança."
+
+                                        is FirebaseAuthInvalidCredentialsException ->
+                                            "O e-mail informado é inválido."
+
+                                        else ->
+                                            "Não foi possível criar a conta. Tente novamente."
+                                    }
+                                }
+                            }
+                    }
                 }
             )
         }
@@ -860,6 +912,29 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
                     Button(
                         onClick = {
                             showInvalidFieldsDialog = false
+                        }
+                    ) {
+                        Text("Entendi")
+                    }
+                }
+            )
+        }
+
+        authErrorMessage?.let { message ->
+            AlertDialog(
+                onDismissRequest = {
+                    authErrorMessage = null
+                },
+                title = {
+                    Text("Erro ao criar conta")
+                },
+                text = {
+                    Text(message)
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            authErrorMessage = null
                         }
                     ) {
                         Text("Entendi")
