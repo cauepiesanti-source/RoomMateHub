@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -42,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.example.roommatehub.utils.Screens
@@ -53,7 +55,6 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
-
 
 private val personalDataLabels = listOf(
     "Nome",
@@ -85,6 +86,9 @@ private const val MAX_DESCRIPTION_LENGTH = 200
 
 private val emailRegex =
     Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+
+
+
 
 private fun onlyDigits(value: String, limit: Int): String =
     value.filter { it.isDigit() }.take(limit)
@@ -178,11 +182,16 @@ private fun formatFieldValue(label: String, value: String): String =
         else -> value
     }
 
+private fun hasOnlyLettersAndSpaces(value: String): Boolean =
+    value.isNotBlank() &&
+            value == value.trim() &&
+            !value.contains("  ") &&
+            value.all { it.isLetter() || it == ' ' }
+
 private fun isCapitalizedLetters(value: String, maxLength: Int): Boolean =
-    value.isNotEmpty() &&
-            value.length <= maxLength &&
+    value.length in 1..maxLength &&
             value.first().isUpperCase() &&
-            value.all { it.isLetter() }
+            hasOnlyLettersAndSpaces(value)
 
 private fun validateTenantField(
     label: String,
@@ -196,11 +205,10 @@ private fun validateTenantField(
 
         "Sobrenome" ->
             if (
-                value.isNotEmpty() &&
-                value.length <= MAX_LAST_NAME_LENGTH &&
-                value.all { it.isLetter() }
+                value.length in 1..MAX_LAST_NAME_LENGTH &&
+                hasOnlyLettersAndSpaces(value)
             ) null
-            else "Use apenas letras e até $MAX_LAST_NAME_LENGTH caracteres."
+            else "Use apenas letras e espaços, com até $MAX_LAST_NAME_LENGTH caracteres."
 
         "CPF" ->
             if (value.matches(Regex("\\d{3}-\\d{3}-\\d{3}\\.\\d{2}"))) null
@@ -356,6 +364,9 @@ private fun FormattedOutlinedTextField(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
             errorContainerColor = MaterialTheme.colorScheme.surfaceVariant
+        ),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Number
         ),
         modifier = modifier
     )
