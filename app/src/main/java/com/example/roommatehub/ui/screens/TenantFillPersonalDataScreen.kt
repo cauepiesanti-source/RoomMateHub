@@ -399,13 +399,12 @@ fun CepInputField(
         // Botão
         Button(
             onClick = onSearchClick,
-            // O botão deve ter uma largura fixa ou baseada em conteúdo,
-            // mas precisa caber na linha.
+            enabled = !isSearching,
             modifier = Modifier
-                .alignByBaseline() // Alinha o botão com o campo de texto
-                .padding(top = 8.dp) // Ajuste para melhor alinhamento visual
+                .alignByBaseline()
+                .padding(top = 8.dp)
         ) {
-            Text("Buscar")
+            Text(if (isSearching) "Buscando..." else "Buscar")
         }
     }
 }
@@ -447,9 +446,9 @@ fun LazyListScope.TenantFillPersonalData(
     set_sel_smoker: Set_sel_smoker,
     set_sel_vehicle: Set_sel_vehicle,
     set_pers_data_val: Set_pers_data_val,
-    set_description: Set_description
-
-
+    set_description: Set_description,
+    onSearchCep: () -> Unit,
+    isSearchingCep: Boolean
     )
 {
     val passwordIndex = personalDataLabels.indexOf("Senha")
@@ -477,9 +476,7 @@ fun LazyListScope.TenantFillPersonalData(
                 onValueChange = { newValue ->
                     set_pers_data_val(i, newValue)
                 },
-                onSearchClick = {
-                    set_pers_data_val(i, "99999-999")
-                },
+                onSearchClick = onSearchCep,
                 modifier = Modifier.padding(vertical = 4.dp)
             )
         } else if (label in formattedFields) {
@@ -819,7 +816,9 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
                 set_sel_smoker = set_sel_smoker,
                 set_sel_vehicle = set_sel_vehicle,
                 set_pers_data_val = set_pers_data_val,
-                set_description = set_description
+                set_description = set_description,
+                onSearchCep = searchCep,
+                isSearchingCep = isSearchingCep
             )
 
             item {
