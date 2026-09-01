@@ -62,7 +62,11 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
-import com.example.roommatehub.utils.components.findCepFromCurrentLocation
+import android.location.Geocoder
+import com.example.roommatehub.utils.components.Address
+import com.example.roommatehub.utils.components.findAddressFromCurrentLocation
+import com.example.roommatehub.utils.components.getAddressFromCepAsync
+import java.util.Locale
 private val personalDataLabels = listOf(
     "Nome",
     "Sobrenome",
@@ -177,6 +181,27 @@ private fun formatCep(value: String): String {
             }
         }
     }
+}
+
+private fun applyAddress(
+    address: Address,
+    personalDataValues: List<MutableState<String>>,
+    cepIndex: Int,
+    stateIndex: Int,
+    cityIndex: Int
+) {
+    personalDataValues[cepIndex].value = formatCep(address.cep)
+    personalDataValues[stateIndex].value = address.province
+    personalDataValues[cityIndex].value = address.city
+}
+
+private fun clearAddressFields(
+    personalDataValues: List<MutableState<String>>,
+    stateIndex: Int,
+    cityIndex: Int
+) {
+    personalDataValues[stateIndex].value = ""
+    personalDataValues[cityIndex].value = ""
 }
 
 private fun formatFieldValue(label: String, value: String): String =
@@ -411,13 +436,15 @@ fun CepInputField(
                 .padding(top = 8.dp)
         ) {
             Text(
-                if (isSearchingCep) "Buscando..."
-                else "Buscar"
+                if (isSearchingCep) {
+                    "Buscando..."
+                } else {
+                    "Usar GPS"
+                }
             )
         }
     }
 }
-
 typealias Set_exp_civil_state = (Boolean) -> Unit
 typealias Set_exp_children = (Boolean) -> Unit
 typealias Set_exp_pets = (Boolean) -> Unit
@@ -456,9 +483,10 @@ fun LazyListScope.TenantFillPersonalData(
     set_sel_vehicle: Set_sel_vehicle,
     set_pers_data_val: Set_pers_data_val,
     set_description: Set_description,
+    onCepChanged: (String) -> Unit,
     onSearchCep: () -> Unit,
     isSearchingCep: Boolean
-    )
+)
 {
     val passwordIndex = personalDataLabels.indexOf("Senha")
     val confirmPasswordIndex = personalDataLabels.indexOf("Confirmar senha")
@@ -482,9 +510,7 @@ fun LazyListScope.TenantFillPersonalData(
                 value = value,
                 isError = errorMessage != null,
                 errorMessage = errorMessage,
-                onValueChange = { newValue ->
-                    set_pers_data_val(i, newValue)
-                },
+                onValueChange = onCepChanged,
                 onSearchClick = onSearchCep,
                 isSearchingCep = isSearchingCep,
                 modifier = Modifier.padding(vertical = 4.dp)
@@ -680,6 +706,15 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
     val descricao = remember { mutableStateOf("") }
     var showCreateAccountDialog by remember { mutableStateOf(false) }
     var showInvalidFieldsDialog by remember { mutableStateOf(false) }
+    val geocoder = remember(context) {
+        Geocoder(
+            context,
+            Locale.forLanguageTag("pt-BR")
+        )
+    }
+    val cepIndex = personalDataLabels.indexOf("CEP")
+    val stateIndex = personalDataLabels.indexOf("Estado")
+    val cityIndex = personalDataLabels.indexOf("Cidade")
 
     var isSearchingCep by remember {
         mutableStateOf(false)
@@ -689,17 +724,22 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
         mutableStateOf<String?>(null)
     }
 
-    val cepIndex = personalDataLabels.indexOf("CEP")
-
-    val fetchCepFromDevice = {
+    val fetchAddressFromDevice = {
         cepErrorMessage = null
         isSearchingCep = true
 
-        findCepFromCurrentLocation(
+        findAddressFromCurrentLocation(
             context = context,
             locationClient = locationClient,
-            onCepFound = { cep ->
-                personalDataValues[cepIndex].value = cep
+            onAddressFound = { address ->
+                applyAddress(
+                    address = address,
+                    personalDataValues = personalDataValues,
+                    cepIndex = cepIndex,
+                    stateIndex = stateIndex,
+                    cityIndex = cityIndex
+                )
+
                 isSearchingCep = false
             },
             onError = { message ->
@@ -717,7 +757,7 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
                     permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
 
         if (locationPermissionGranted) {
-            fetchCepFromDevice()
+            fetchAddressFromDevice()
         } else {
             cepErrorMessage = "Permissão de localização não concedida."
         }
@@ -735,7 +775,7 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
                     ) == PackageManager.PERMISSION_GRANTED
 
         if (hasLocationPermission) {
-            fetchCepFromDevice()
+            fetchAddressFromDevice()
         } else {
             locationPermissionLauncher.launch(
                 arrayOf(
@@ -845,6 +885,55 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
     val set_pers_data_val: Set_pers_data_val = { index, newValue ->
         personalDataValues[index].value = newValue
     }
+    val onCepChanged: (String) -> Unit = { newCep ->
+        set_pers_data_val(cepIndex, newCep)
+
+        val cepDigits = newCep.filter { it.isDigit() }
+
+        if (cepDigits.length != 8) {
+            clearAddressFields(
+                personalDataValues = personalDataValues,
+                stateIndex = stateIndex,
+                cityIndex = cityIndex
+            )
+
+            isSearchingCep = false
+        } else {
+            val requestedCep = cepDigits
+
+            cepErrorMessage = null
+            isSearchingCep = true
+
+            geocoder.getAddressFromCepAsync(newCep) { address ->
+                val currentCep = personalDataValues[cepIndex]
+                    .value
+                    .filter { it.isDigit() }
+
+                // Ignora uma resposta antiga, caso o usuário tenha mudado o CEP.
+                if (currentCep == requestedCep) {
+                    isSearchingCep = false
+
+                    if (address != null) {
+                        applyAddress(
+                            address = address,
+                            personalDataValues = personalDataValues,
+                            cepIndex = cepIndex,
+                            stateIndex = stateIndex,
+                            cityIndex = cityIndex
+                        )
+                    } else {
+                        clearAddressFields(
+                            personalDataValues = personalDataValues,
+                            stateIndex = stateIndex,
+                            cityIndex = cityIndex
+                        )
+
+                        cepErrorMessage = "CEP não localizado."
+                    }
+                }
+            }
+        }
+    }
     val set_description: Set_description = { newDesc ->
         descricao.value = newDesc
     }
@@ -880,7 +969,6 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             TenantFillPersonalData(
-
                 sel_exp_list = sel_exp_list,
                 pers_data_val = personalDataValues,
                 description = descricao,
@@ -898,6 +986,7 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
                 set_sel_vehicle = set_sel_vehicle,
                 set_pers_data_val = set_pers_data_val,
                 set_description = set_description,
+                onCepChanged = onCepChanged,
                 onSearchCep = searchCep,
                 isSearchingCep = isSearchingCep
             )
