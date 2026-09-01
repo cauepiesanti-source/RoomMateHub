@@ -304,6 +304,11 @@ private val formattedFields = setOf(
     "Telefone"
 )
 
+private val cepDependentFields = setOf(
+    "Estado",
+    "Cidade"
+)
+
 private fun formattedCursorPosition(
     receivedValue: TextFieldValue,
     formattedValue: String
@@ -524,6 +529,27 @@ fun LazyListScope.TenantFillPersonalData(
                 onValueChange = { newValue ->
                     set_pers_data_val(i, newValue)
                 },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+            )
+        } else if (label in cepDependentFields) {
+            OutlinedTextField(
+                value = value,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("$label (preenchido pelo CEP)") },
+                isError = errorMessage != null,
+                supportingText = {
+                    errorMessage?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    errorContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 4.dp)
