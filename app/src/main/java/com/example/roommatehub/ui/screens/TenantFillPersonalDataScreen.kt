@@ -62,6 +62,8 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
 import android.location.Geocoder
 import com.example.roommatehub.utils.components.Address
 import com.example.roommatehub.utils.components.findAddressFromCurrentLocation
@@ -94,6 +96,8 @@ private const val MAX_USERNAME_LENGTH = 20
 private const val MIN_PASSWORD_LENGTH = 6
 private const val MAX_PASSWORD_LENGTH = 20
 private const val MAX_DESCRIPTION_LENGTH = 200
+
+private const val TENANT_ACCOUNT_TYPE = "Tenant"
 
 private val emailRegex =
     Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
@@ -813,6 +817,7 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
     }
 
     val auth = FirebaseAuth.getInstance()
+    val firestore = FirebaseFirestore.getInstance()
 
     var isCreatingAccount by remember { mutableStateOf(false) }
     var authErrorMessage by remember { mutableStateOf<String?>(null) }
@@ -1067,23 +1072,109 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
                         ].value
 
                         auth.createUserWithEmailAndPassword(email, password)
-                            .addOnCompleteListener { task ->
-                                isCreatingAccount = false
+                            .addOnCompleteListener { authTask ->
+                                if (authTask.isSuccessful) {
+                                    val userId = authTask.result.user?.uid
 
-                                if (task.isSuccessful) {
-                                    showCreateAccountDialog = false
+                                    if (userId == null) {
+                                        isCreatingAccount = false
+                                        authErrorMessage =
+                                            "Não foi possível identificar a conta criada."
 
-                                    // A criação já autentica o usuário.
-                                    // Desconectamos para que ele entre manualmente na LoginScreen.
-                                    auth.signOut()
-
-                                    navController.navigate(Screens.LOGIN_SCREEN) {
-                                        popUpTo(Screens.CHOOSE_ACCOUNT_TYPE_SCREEN) {
-                                            inclusive = true
-                                        }
+                                        return@addOnCompleteListener
                                     }
+
+                                    val tenantData = hashMapOf<String, Any>(
+                                        "accountType" to TENANT_ACCOUNT_TYPE,
+
+                                        "personalData" to mapOf(
+                                            "firstName" to personalDataValues[
+                                                personalDataLabels.indexOf("Nome")
+                                            ].value,
+
+                                            "lastName" to personalDataValues[
+                                                personalDataLabels.indexOf("Sobrenome")
+                                            ].value,
+
+                                            "cpf" to personalDataValues[
+                                                personalDataLabels.indexOf("CPF")
+                                            ].value,
+
+                                            "rg" to personalDataValues[
+                                                personalDataLabels.indexOf("RG")
+                                            ].value,
+
+                                            "birthDate" to personalDataValues[
+                                                personalDataLabels.indexOf("Data de Nascimento")
+                                            ].value,
+
+                                            "phone" to personalDataValues[
+                                                personalDataLabels.indexOf("Telefone")
+                                            ].value,
+
+                                            "nationality" to personalDataValues[
+                                                personalDataLabels.indexOf("Nacionalidade")
+                                            ].value,
+
+                                            "profession" to personalDataValues[
+                                                personalDataLabels.indexOf("Profisssão")
+                                            ].value,
+
+                                            "education" to personalDataValues[
+                                                personalDataLabels.indexOf("Formação")
+                                            ].value,
+
+                                            "username" to personalDataValues[
+                                                personalDataLabels.indexOf("Nome de usuário")
+                                            ].value
+                                        ),
+
+                                        "address" to mapOf(
+                                            "cep" to personalDataValues[cepIndex].value,
+                                            "state" to personalDataValues[stateIndex].value,
+                                            "city" to personalDataValues[cityIndex].value
+                                        ),
+
+                                        "preferences" to mapOf(
+                                            "sex" to sel_exp_list[0].sel.value,
+                                            "civilStatus" to sel_exp_list[1].sel.value,
+                                            "children" to sel_exp_list[2].sel.value,
+                                            "pets" to sel_exp_list[3].sel.value,
+                                            "smoker" to sel_exp_list[4].sel.value,
+                                            "hasVehicle" to sel_exp_list[5].sel.value
+                                        ),
+
+                                        "description" to descricao.value,
+                                        "createdAt" to FieldValue.serverTimestamp(),
+                                        "updatedAt" to FieldValue.serverTimestamp()
+                                    )
+
+                                    firestore.collection("users")
+                                        .document(userId)
+                                        .set(tenantData)
+                                        .addOnSuccessListener {
+                                            isCreatingAccount = false
+                                            showCreateAccountDialog = false
+
+                                            // A senha fica exclusivamente no Firebase Authentication.
+                                            auth.signOut()
+
+                                            navController.navigate(Screens.LOGIN_SCREEN) {
+                                                popUpTo(Screens.CHOOSE_ACCOUNT_TYPE_SCREEN) {
+                                                    inclusive = true
+                                                }
+                                            }
+                                        }
+                                        .addOnFailureListener {
+                                            isCreatingAccount = false
+
+                                            authErrorMessage =
+                                                "A conta foi criada, mas não foi possível salvar o perfil. Tente entrar novamente."
+                                        }
                                 } else {
-                                    authErrorMessage = when (task.exception) {
+                                    isCreatingAccount = false
+
+                                    authErrorMessage = when (authTask.exception) {
                                         is FirebaseAuthUserCollisionException ->
                                             "Este e-mail já possui uma conta."
 
