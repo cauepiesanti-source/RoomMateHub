@@ -25,14 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import com.example.roommatehub.utils.Screens
 import androidx.compose.ui.text.font.FontWeight
-import com.example.roommatehub.utils.MAX_PASS_LENGTH
-import com.example.roommatehub.utils.MAX_USERNAME_LENGTH
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 
-fun validateLogin(username: String, password: String): Boolean
-{
-    // Implementar validação no BD
-    return true
-}
+private const val LOGIN_EMAIL_MAX_LENGTH = 100
+private const val LOGIN_PASSWORD_MAX_LENGTH = 20
 
 @Composable
 fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
@@ -40,6 +37,12 @@ fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
     var user by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var loginFailed by remember { mutableStateOf(false) }
+
+    var isSigningIn by remember { mutableStateOf(false) }
+    var loginError by remember { mutableStateOf<String?>(null) }
+
+    val auth = remember { FirebaseAuth.getInstance() }
+    val firestore = remember { FirebaseFirestore.getInstance() }
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -61,39 +64,47 @@ fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
             TextField(
                 value = user,
                 onValueChange = { newValue ->
-                    if(newValue.length <= MAX_USERNAME_LENGTH)
+                    if(newValue.length <= LOGIN_EMAIL_MAX_LENGTH)
                     {
                         user = newValue
                     }
                     loginFailed = false
+                    loginError = null
                 },
-                placeholder = { Text("Email") }
+                placeholder = { Text("Email") },
+                enabled = !isSigningIn
             )
             Text(
-                text = "${user.length}/$MAX_USERNAME_LENGTH",
+                text = "${user.length}/$LOGIN_EMAIL_MAX_LENGTH",
                 style = MaterialTheme.typography.bodySmall,
-                color = if(user.length == MAX_USERNAME_LENGTH) Color.Red else Color.Gray,
-                fontWeight = if(user.length == MAX_USERNAME_LENGTH) FontWeight.Bold else FontWeight.SemiBold,
+                color = if(user.length == LOGIN_EMAIL_MAX_LENGTH) Color.Red else Color.Gray,
+                fontWeight = if(user.length == LOGIN_EMAIL_MAX_LENGTH) FontWeight.Bold else FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.End).padding(end = 70.dp)
             )
             TextField(
                 value = password,
                 onValueChange = { newValue ->
-                    if(newValue.length <= MAX_PASS_LENGTH)
+                    if(newValue.length <= LOGIN_PASSWORD_MAX_LENGTH)
                     {
                         password = newValue
                     }
 
                     loginFailed = false
+                    loginError = null
                 },
                 placeholder = { Text(text = "Senha") },
-                modifier = Modifier.padding(top = 10.dp)
+                modifier = Modifier.padding(top = 10.dp),
+                enabled = !isSigningIn
             )
             Text(
-                text = if (!loginFailed) "${password.length}/$MAX_PASS_LENGTH" else "Usuário e/ou senha incorretos",
+                text = loginError ?: if (!loginFailed) {
+                    "${password.length}/$LOGIN_PASSWORD_MAX_LENGTH"
+                } else {
+                    "Usuário e/ou senha incorretos"
+                },
                 style = MaterialTheme.typography.bodySmall,
-                color = if((password.length == MAX_PASS_LENGTH) || loginFailed) Color.Red else Color.Gray,
-                fontWeight = if(password.length == MAX_PASS_LENGTH || loginFailed) FontWeight.Bold else FontWeight.SemiBold,
+                color = if((password.length == LOGIN_PASSWORD_MAX_LENGTH) || loginFailed) Color.Red else Color.Gray,
+                fontWeight = if(password.length == LOGIN_PASSWORD_MAX_LENGTH || loginFailed) FontWeight.Bold else FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.End).padding(end = 70.dp)
             )
             TextButton(modifier = Modifier
@@ -109,19 +120,70 @@ fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
                 )
             }
             Button(
+                enabled = !isSigningIn,
                 onClick = {
-                    if(validateLogin(user, password))
-                    {
-                        navController.navigate(Screens.OWNER_MAIN_SCREEN)
-                    }
-                    else
-                    {
+                    if (user.isBlank() || password.isEmpty()) {
                         loginFailed = true
+                        loginError = "Informe o e-mail e a senha."
+                    } else {
+                        isSigningIn = true
+                        loginFailed = false
+                        loginError = null
+
+                        auth.signInWithEmailAndPassword(user, password)
+                            .addOnSuccessListener { result ->
+                                val userId = result.user?.uid
+
+                                if (userId == null) {
+                                    isSigningIn = false
+                                    loginFailed = true
+                                    loginError = "Não foi possível identificar a conta."
+                                    auth.signOut()
+                                } else {
+                                    firestore.collection("users")
+                                        .document(userId)
+                                        .get()
+                                        .addOnSuccessListener { document ->
+                                            isSigningIn = false
+
+                                            if (
+                                                document.exists() &&
+                                                document.getString("accountType") == "Tenant"
+                                            ) {
+                                                navController.navigate(
+                                                    Screens.TENANT_MAIN_SCREEN
+                                                ) {
+                                                    popUpTo(Screens.LOGIN_SCREEN) {
+                                                        inclusive = true
+                                                    }
+                                                    launchSingleTop = true
+                                                }
+                                            } else {
+                                                loginFailed = true
+                                                loginError =
+                                                    "Não foi encontrado um perfil de inquilino para esta conta."
+                                                auth.signOut()
+                                            }
+                                        }
+                                        .addOnFailureListener {
+                                            isSigningIn = false
+                                            loginFailed = true
+                                            loginError =
+                                                "Não foi possível carregar o perfil. Tente novamente."
+                                            auth.signOut()
+                                        }
+                                }
+                            }
+                            .addOnFailureListener {
+                                isSigningIn = false
+                                loginFailed = true
+                                loginError =
+                                    "Não foi possível entrar. Verifique os dados e a conexão."
+                            }
                     }
                 }
-            )
-            {
-                Text("Entrar")
+            ) {
+                Text(if (isSigningIn) "Entrando..." else "Entrar")
             }
         }
     }

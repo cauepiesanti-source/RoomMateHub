@@ -38,7 +38,7 @@ import com.example.roommatehub.utils.components.DeleteListing
 import com.example.roommatehub.utils.components.OwnerListingsFeed
 import com.example.roommatehub.utils.components.OwnerMyListingsFeed
 import com.example.roommatehub.utils.components.TenantListingsFeed
-
+import com.google.firebase.auth.FirebaseAuth
 private val images = listOf (
     Pair(com.example.roommatehub.R.drawable.imagem_ap, "imagem_1"),
     Pair(com.example.roommatehub.R.drawable.imagem_ap2, "imagem_2"),
@@ -165,8 +165,14 @@ fun TenantMainScreen( navController: NavController, modifier: Modifier = Modifie
                         showAlertDialog.value = false
                     },
                     onConfirm = {
-                        // Lógica de salvamento do Banco de dados
-                        navController.navigate(Screens.ENTRY_SCREEN)
+                        FirebaseAuth.getInstance().signOut()
+
+                        navController.navigate(Screens.ENTRY_SCREEN) {
+                            popUpTo(Screens.TENANT_MAIN_SCREEN) {
+                                inclusive = true
+                            }
+                            launchSingleTop = true
+                        }
                     }
                 )
             }
