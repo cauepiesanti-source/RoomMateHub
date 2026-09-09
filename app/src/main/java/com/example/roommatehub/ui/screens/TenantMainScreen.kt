@@ -38,7 +38,6 @@ import com.example.roommatehub.utils.components.DeleteListing
 import com.example.roommatehub.utils.components.OwnerListingsFeed
 import com.example.roommatehub.utils.components.OwnerMyListingsFeed
 import com.example.roommatehub.utils.components.TenantListingsFeed
-import com.google.firebase.auth.FirebaseAuth
 private val images = listOf (
     Pair(com.example.roommatehub.R.drawable.imagem_ap, "imagem_1"),
     Pair(com.example.roommatehub.R.drawable.imagem_ap2, "imagem_2"),
@@ -68,7 +67,11 @@ private val listing = ListingDataClass(images,listingDataValues)
 
 @OptIn(ExperimentalMaterial3Api::class) // Anotação adicionada aqui!
 @Composable
-fun TenantMainScreen( navController: NavController, modifier: Modifier = Modifier) {
+fun TenantMainScreen(
+    navController: NavController,
+    onSignOut: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     // 1. Controle do estado do menu lateral (aberto/fechado)
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -165,14 +168,8 @@ fun TenantMainScreen( navController: NavController, modifier: Modifier = Modifie
                         showAlertDialog.value = false
                     },
                     onConfirm = {
-                        FirebaseAuth.getInstance().signOut()
-
-                        navController.navigate(Screens.ENTRY_SCREEN) {
-                            popUpTo(Screens.TENANT_MAIN_SCREEN) {
-                                inclusive = true
-                            }
-                            launchSingleTop = true
-                        }
+                        showAlertDialog.value = false
+                        onSignOut()
                     }
                 )
             }

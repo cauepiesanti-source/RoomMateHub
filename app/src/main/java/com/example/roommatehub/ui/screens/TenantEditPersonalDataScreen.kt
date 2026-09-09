@@ -42,57 +42,17 @@ import androidx.compose.ui.platform.LocalFocusManager
 @Composable
 fun TenantEditPersonalDataScreen(
     navController: NavController,
+    userId: String,
+    email: String,
     modifier: Modifier = Modifier
 ) {
-    val auth = remember { FirebaseAuth.getInstance() }
-    var user by remember { mutableStateOf(auth.currentUser) }
-
-    DisposableEffect(auth) {
-        val listener = FirebaseAuth.AuthStateListener {
-            user = it.currentUser
-        }
-
-        auth.addAuthStateListener(listener)
-
-        onDispose {
-            auth.removeAuthStateListener(listener)
-        }
-    }
-
-    val currentUser = user
-
-    if (currentUser == null) {
-        Column(
+    key(userId) {
+        TenantEditPersonalDataContent(
+            navController = navController,
+            userId = userId,
+            email = email,
             modifier = modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text("Entre na sua conta para editar o perfil.")
-
-            Button(
-                onClick = {
-                    navController.navigate(Screens.LOGIN_SCREEN) {
-                        popUpTo(Screens.TENANT_EDIT_PERSONAL_DATA_SCREEN) {
-                            inclusive = true
-                        }
-                        launchSingleTop = true
-                    }
-                }
-            ) {
-                Text("Ir para login")
-            }
-        }
-    } else {
-        key(currentUser.uid) {
-            TenantEditPersonalDataContent(
-                navController = navController,
-                userId = currentUser.uid,
-                email = currentUser.email.orEmpty(),
-                modifier = modifier
-            )
-        }
+        )
     }
 }
 

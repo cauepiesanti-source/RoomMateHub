@@ -6,9 +6,24 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.roommatehub.ui.screens.*
 import com.example.roommatehub.utils.Screens
-
 import com.example.roommatehub.utils.ListingDataClass
-
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.roommatehub.ui.session.SessionAccountType
+import com.example.roommatehub.ui.session.SessionState
+import com.example.roommatehub.ui.session.SessionViewModel
 //---------Dados para teste do listing-----------//
 private val images = listOf (
     Pair(R.drawable.imagem_ap, "imagem_1"),
@@ -41,91 +56,228 @@ private val listing = ListingDataClass(images,listingDataValues)
 private val listingList = listOf(listing,listing,listing,listing,listing)
 
 @Composable
-fun AppNavHost() {
+fun AppNavHost(
+    sessionViewModel: SessionViewModel = viewModel()
+) {
+    when (val session = sessionViewModel.state) {
+        SessionState.Checking -> {
+            SessionStatusScreen(
+                message = "Verificando sessão...",
+                loading = true
+            )
+        }
+
+        is SessionState.Public -> {
+            key(session.navigationKey) {
+                PublicNavHost(
+                    startAtLogin = session.startAtLogin,
+                    onAuthenticated = sessionViewModel::verifySession
+                )
+            }
+        }
+
+        is SessionState.Authenticated -> {
+            /*
+             * Ponto de integração futuro:
+             *
+             * verificar preferência de biometria
+             * → apresentar o gate local, se necessário
+             * → somente então compor AuthenticatedNavHost.
+             */
+            key(session.navigationKey) {
+                AuthenticatedNavHost(
+                    session = session,
+                    onSignOut = { sessionViewModel.signOut() }
+                )
+            }
+        }
+
+        is SessionState.Invalid -> {
+            SessionStatusScreen(
+                message = session.message,
+                primaryLabel = "Ir para login",
+                onPrimary = sessionViewModel::openLogin
+            )
+        }
+
+        is SessionState.Unavailable -> {
+            SessionStatusScreen(
+                message = session.message,
+                primaryLabel = "Tentar novamente",
+                onPrimary = sessionViewModel::verifySession,
+                secondaryLabel = "Entrar com outra conta",
+                onSecondary = sessionViewModel::openLogin
+            )
+        }
+    }
+}
+
+@Composable
+private fun PublicNavHost(
+    startAtLogin: Boolean,
+    onAuthenticated: () -> Unit
+) {
     val navController = rememberNavController()
-    NavHost(navController = navController, startDestination = Screens.ENTRY_SCREEN) {
 
-    //============TESTANDO===========//
-
-//    NavHost(navController = navController, startDestination = Screens.GET_CEP_SCREEN) {
-
-    //===============================//
-
+    NavHost(
+        navController = navController,
+        startDestination = if (startAtLogin) {
+            Screens.LOGIN_SCREEN
+        } else {
+            Screens.ENTRY_SCREEN
+        }
+    ) {
         composable(Screens.ENTRY_SCREEN) {
             EntryScreen(navController = navController)
         }
+
         composable(Screens.LOGIN_SCREEN) {
-            LoginScreen(navController = navController)
+            LoginScreen(
+                navController = navController,
+                onAuthenticated = onAuthenticated
+            )
         }
+
         composable(Screens.RECOVERY_PASSWORD_REQUEST_SCREEN) {
             RecoveryPasswordRequestScreen(navController = navController)
         }
+
         composable(Screens.RECOVERY_PASSWORD_RECEIVE_CODE_SCREEN) {
             RecoveryPasswordReceiveCodeScreen(navController = navController)
         }
+
         composable(Screens.RECOVERY_PASSWORD_NEW_PASSWORD_SCREEN) {
             RecoveryPasswordNewPasswordScreen(navController = navController)
         }
+
         composable(Screens.CHOOSE_ACCOUNT_TYPE_SCREEN) {
             ChooseAccountTypeScreen(navController = navController)
         }
+
         composable(Screens.OWNER_FILL_PERSONAL_DATA_SCREEN) {
             OwnerFillPersonalDataScreen(navController = navController)
         }
-        composable(Screens.OWNER_EDIT_PERSONAL_DATA_SCREEN)
-        {
-            OwnerEditPersonalDataScreen(navController = navController)
-        }
-        composable(Screens.OWNER_FILL_PROPERTY_DATA_SCREEN)
-        {
-            OwnerFillPropertyDataScreen(navController = navController)
-        }
-        composable(Screens.OWNER_PRE_VIEW_LISTING_SCREEN) {
-            OwnerPreViewListingScreen(navController = navController)
-        }
-        composable(Screens.OWNER_MAIN_SCREEN) {
-            OwnerMainScreen(navController = navController)
-        }
+
         composable(Screens.TENANT_FILL_PERSONAL_DATA_SCREEN) {
             TenantFillPersonalDataScreen(navController = navController)
         }
-        composable(Screens.TENANT_MAIN_SCREEN) {
-            TenantMainScreen(navController = navController)
-        }
-        composable(Screens.TENANT_EDIT_PERSONAL_DATA_SCREEN)
-        {
-            TenantEditPersonalDataScreen(navController = navController)
-        }
-//        composable(Screens.TENANT_REQUESTS_SCREEN)
-//        {
-//            TenantRequestsScreen(navController = navController)
-//        }
-        composable(Screens.OWNER_CREATE_LISTING_SCREEN) {
-            OwnerCreateListingScreen(navController = navController)
-        }
-        composable(Screens.OWNER_EDIT_LISTING_SCREEN)
-        {
-            OwnerEditListingScreen(navController = navController)
-        }
-//        composable(Screens.OWNER_CONFIRMATION_SCREEN)
-//        {
-//            OwnerConfirmationScreen(navController = navController)
-//        }
 
-        //Fazer inclusão e lógica das rotas e mudança de telas --> Passar parâmetros e funções de lambda
-
-//        composable(Routes.Screens.Owner.CreateProfile.route)
-////        {
-//            OwnerFillPersonalDataScreen(navController)
-//
-//        }
-
-        composable(Screens.GET_CEP_SCREEN)
-        {
+        composable(Screens.GET_CEP_SCREEN) {
             GetCEPScreen(navController = navController)
         }
     }
+}
 
+@Composable
+private fun AuthenticatedNavHost(
+    session: SessionState.Authenticated,
+    onSignOut: () -> Unit
+) {
+    val navController = rememberNavController()
 
+    val startDestination = when (session.accountType) {
+        SessionAccountType.TENANT -> Screens.TENANT_MAIN_SCREEN
+        SessionAccountType.OWNER -> Screens.OWNER_MAIN_SCREEN
+    }
+
+    NavHost(
+        navController = navController,
+        startDestination = startDestination
+    ) {
+        when (session.accountType) {
+            SessionAccountType.TENANT -> {
+                composable(Screens.TENANT_MAIN_SCREEN) {
+                    TenantMainScreen(
+                        navController = navController,
+                        onSignOut = onSignOut
+                    )
+                }
+
+                composable(Screens.TENANT_EDIT_PERSONAL_DATA_SCREEN) {
+                    TenantEditPersonalDataScreen(
+                        navController = navController,
+                        userId = session.uid,
+                        email = session.email
+                    )
+                }
+            }
+
+            SessionAccountType.OWNER -> {
+                composable(Screens.OWNER_MAIN_SCREEN) {
+                    OwnerMainScreen(
+                        navController = navController,
+                        onSignOut = onSignOut
+                    )
+                }
+
+                composable(Screens.OWNER_EDIT_PERSONAL_DATA_SCREEN) {
+                    OwnerEditPersonalDataScreen(navController = navController)
+                }
+
+                composable(Screens.OWNER_FILL_PROPERTY_DATA_SCREEN) {
+                    OwnerFillPropertyDataScreen(navController = navController)
+                }
+
+                composable(Screens.OWNER_PRE_VIEW_LISTING_SCREEN) {
+                    OwnerPreViewListingScreen(navController = navController)
+                }
+
+                composable(Screens.OWNER_CREATE_LISTING_SCREEN) {
+                    OwnerCreateListingScreen(navController = navController)
+                }
+
+                composable(Screens.OWNER_EDIT_LISTING_SCREEN) {
+                    OwnerEditListingScreen(navController = navController)
+                }
+            }
+        }
+
+        composable(Screens.GET_CEP_SCREEN) {
+            GetCEPScreen(navController = navController)
+        }
+    }
+}
+
+@Composable
+private fun SessionStatusScreen(
+    message: String,
+    loading: Boolean = false,
+    primaryLabel: String? = null,
+    onPrimary: () -> Unit = {},
+    secondaryLabel: String? = null,
+    onSecondary: () -> Unit = {}
+) {
+    Surface(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(
+                space = 16.dp,
+                alignment = Alignment.CenterVertically
+            ),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (loading) {
+                CircularProgressIndicator()
+            }
+
+            Text(text = message)
+
+            if (primaryLabel != null) {
+                Button(onClick = onPrimary) {
+                    Text(primaryLabel)
+                }
+            }
+
+            if (secondaryLabel != null) {
+                OutlinedButton(onClick = onSecondary) {
+                    Text(secondaryLabel)
+                }
+            }
+        }
+    }
 }
 

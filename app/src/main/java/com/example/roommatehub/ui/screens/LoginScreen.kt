@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.Color
 import com.example.roommatehub.utils.Screens
 import androidx.compose.ui.text.font.FontWeight
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import com.example.roommatehub.utils.components.PasswordVisibilityToggle
@@ -46,7 +45,11 @@ private fun acceptsLoginInput(
             }
 
 @Composable
-fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
+fun LoginScreen(
+    navController: NavController,
+    onAuthenticated: () -> Unit,
+    modifier: Modifier = Modifier
+) {
 
     var user by remember { mutableStateOf("") }
     val emailErrorMessage: String? =
@@ -63,7 +66,6 @@ fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
     var loginError by remember { mutableStateOf<String?>(null) }
 
     val auth = remember { FirebaseAuth.getInstance() }
-    val firestore = remember { FirebaseFirestore.getInstance() }
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -185,48 +187,12 @@ fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
                         loginError = null
 
                         auth.signInWithEmailAndPassword(user, password)
-                            .addOnSuccessListener { result ->
-                                val userId = result.user?.uid
-
-                                if (userId == null) {
-                                    isSigningIn = false
-                                    loginFailed = true
-                                    loginError = "Não foi possível identificar a conta."
-                                    auth.signOut()
-                                } else {
-                                    firestore.collection("users")
-                                        .document(userId)
-                                        .get()
-                                        .addOnSuccessListener { document ->
-                                            isSigningIn = false
-
-                                            if (
-                                                document.exists() &&
-                                                document.getString("accountType") == "Tenant"
-                                            ) {
-                                                navController.navigate(
-                                                    Screens.TENANT_MAIN_SCREEN
-                                                ) {
-                                                    popUpTo(Screens.LOGIN_SCREEN) {
-                                                        inclusive = true
-                                                    }
-                                                    launchSingleTop = true
-                                                }
-                                            } else {
-                                                loginFailed = true
-                                                loginError =
-                                                    "Não foi encontrado um perfil de inquilino para esta conta."
-                                                auth.signOut()
-                                            }
-                                        }
-                                        .addOnFailureListener {
-                                            isSigningIn = false
-                                            loginFailed = true
-                                            loginError =
-                                                "Não foi possível carregar o perfil. Tente novamente."
-                                            auth.signOut()
-                                        }
-                                }
+                            .addOnSuccessListener {
+                                /*
+                                 * A raiz exibirá o carregamento e consultará o perfil
+                                 * pelo mesmo fluxo utilizado na restauração.
+                                 */
+                                onAuthenticated()
                             }
                             .addOnFailureListener {
                                 isSigningIn = false
@@ -251,7 +217,10 @@ fun LoginScreenPreview() {
     RoomMateHubTheme {
         Surface {
             val navController = rememberNavController()
-            LoginScreen(navController = navController)
+            LoginScreen(
+                navController = navController,
+                onAuthenticated = {}
+            )
         }
     }
 }

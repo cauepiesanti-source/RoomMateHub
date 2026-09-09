@@ -102,7 +102,11 @@ typealias DeleteListing = (id: Int) -> Unit
 
 @OptIn(ExperimentalMaterial3Api::class) // Anotação adicionada aqui!
 @Composable
-fun OwnerMainScreen( navController: NavController, modifier: Modifier = Modifier) {
+fun OwnerMainScreen(
+    navController: NavController,
+    onSignOut: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     // 1. Controle do estado do menu lateral (aberto/fechado)
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -199,8 +203,8 @@ fun OwnerMainScreen( navController: NavController, modifier: Modifier = Modifier
                         showAlertDialog.value = false
                     },
                     onConfirm = {
-                        // Lógica de salvamento do Banco de dados
-                        navController.navigate(Screens.ENTRY_SCREEN)
+                        showAlertDialog.value = false
+                        onSignOut()
                     }
                 )
             }
@@ -270,7 +274,10 @@ fun OwnerMainScreenPreview() {
     RoomMateHubTheme {
         Surface {
             val navController = rememberNavController()
-            OwnerMainScreen(navController = navController)
+            OwnerMainScreen(
+                navController = navController,
+                onSignOut = {}
+            )
         }
     }
 }
