@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.example.roommatehub.utils.components.PasswordVisibilityToggle
 import com.example.roommatehub.utils.components.rememberPasswordVisibility
 import com.example.roommatehub.utils.validateAccountEmail
+import com.example.roommatehub.utils.MAX_EMAIL_ADD_LENGTH
 private const val LOGIN_EMAIL_MAX_LENGTH = 100
 private const val LOGIN_PASSWORD_MAX_LENGTH = 20
 
@@ -48,6 +49,12 @@ private fun acceptsLoginInput(
 fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
 
     var user by remember { mutableStateOf("") }
+    val emailErrorMessage: String? =
+        if (validateAccountEmail(user)) {
+            null
+        } else {
+            "Informe um e-mail válido, com até $MAX_EMAIL_ADD_LENGTH caracteres."
+        }
     var password by remember { mutableStateOf("") }
     val passwordVisibility = rememberPasswordVisibility()
     var loginFailed by remember { mutableStateOf(false) }
@@ -92,7 +99,16 @@ fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
                 },
                 placeholder = { Text("Email") },
                 enabled = !isSigningIn,
-                singleLine = true
+                singleLine = true,
+                isError = emailErrorMessage != null,
+                supportingText = {
+                    emailErrorMessage?.let { error ->
+                        Text(
+                            text = error,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
             )
             Text(
                 text = "${user.length}/$LOGIN_EMAIL_MAX_LENGTH",
