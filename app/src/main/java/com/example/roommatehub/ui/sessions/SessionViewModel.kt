@@ -30,6 +30,7 @@ sealed interface SessionState {
         val uid: String,
         val email: String,
         val accountType: SessionAccountType,
+        val authenticatedWithPassword: Boolean = false,
         val navigationKey: String = UUID.randomUUID().toString()
     ) : SessionState
 
@@ -49,6 +50,8 @@ class SessionViewModel : ViewModel() {
 
     var state: SessionState by mutableStateOf(SessionState.Checking)
         private set
+
+    private var passwordAuthenticatedUid: String? = null
 
     private var receivedInitialAuthState = false
     private var expectedUid: String? = null
@@ -94,9 +97,25 @@ class SessionViewModel : ViewModel() {
         auth.addAuthStateListener(authListener)
     }
 
+    fun onPasswordAuthenticated(uid: String) {
+        if (
+            state !is SessionState.Public ||
+            auth.currentUser?.uid != uid
+        ) {
+            return
+        }
+
+        passwordAuthenticatedUid = uid
+        verifySession()
+    }
+
     fun verifySession() {
         val attempt = ++attemptVersion
         val user = auth.currentUser
+
+        if (user?.uid != passwordAuthenticatedUid) {
+            passwordAuthenticatedUid = null
+        }
 
         if (user == null) {
             expectedUid = null
@@ -211,7 +230,8 @@ class SessionViewModel : ViewModel() {
                 state = SessionState.Authenticated(
                     uid = uid,
                     email = currentUser.email.orEmpty(),
-                    accountType = accountType
+                    accountType = accountType,
+                    authenticatedWithPassword = passwordAuthenticatedUid == uid
                 )
             }
             .addOnFailureListener { error ->
@@ -279,6 +299,7 @@ class SessionViewModel : ViewModel() {
     }
 
     private fun invalidateSession(message: String) {
+        passwordAuthenticatedUid = null
         attemptVersion++
         expectedUid = null
 
@@ -292,6 +313,7 @@ class SessionViewModel : ViewModel() {
     }
 
     fun signOut(startAtLogin: Boolean = false) {
+        passwordAuthenticatedUid = null
         attemptVersion++
         expectedUid = null
 

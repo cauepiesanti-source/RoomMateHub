@@ -70,6 +70,7 @@ private val listing = ListingDataClass(images,listingDataValues)
 fun TenantMainScreen(
     navController: NavController,
     onSignOut: () -> Unit,
+    biometricOption: @Composable () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     // 1. Controle do estado do menu lateral (aberto/fechado)
@@ -130,6 +131,8 @@ fun TenantMainScreen(
                                 Spacer(modifier = Modifier.height(8.dp))
                             }
                         }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        biometricOption()
                     }
                     Button(
                         modifier = Modifier

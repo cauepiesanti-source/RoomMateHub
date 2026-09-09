@@ -47,7 +47,7 @@ private fun acceptsLoginInput(
 @Composable
 fun LoginScreen(
     navController: NavController,
-    onAuthenticated: () -> Unit,
+    onAuthenticated: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -187,12 +187,16 @@ fun LoginScreen(
                         loginError = null
 
                         auth.signInWithEmailAndPassword(user, password)
-                            .addOnSuccessListener {
-                                /*
-                                 * A raiz exibirá o carregamento e consultará o perfil
-                                 * pelo mesmo fluxo utilizado na restauração.
-                                 */
-                                onAuthenticated()
+                            .addOnSuccessListener { result ->
+                                val uid = result.user?.uid
+
+                                if (uid != null && auth.currentUser?.uid == uid) {
+                                    onAuthenticated(uid)
+                                } else {
+                                    isSigningIn = false
+                                    loginFailed = true
+                                    loginError = "Não foi possível identificar a conta autenticada."
+                                }
                             }
                             .addOnFailureListener {
                                 isSigningIn = false

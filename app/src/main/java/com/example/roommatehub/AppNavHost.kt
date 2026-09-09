@@ -24,6 +24,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.roommatehub.ui.session.SessionAccountType
 import com.example.roommatehub.ui.session.SessionState
 import com.example.roommatehub.ui.session.SessionViewModel
+import com.example.roommatehub.ui.biometric.BiometricGate
+import com.example.roommatehub.ui.biometric.BiometricGateViewModel
+import com.example.roommatehub.ui.biometric.BiometricMenuOption
 //---------Dados para teste do listing-----------//
 private val images = listOf (
     Pair(R.drawable.imagem_ap, "imagem_1"),
@@ -57,7 +60,8 @@ private val listingList = listOf(listing,listing,listing,listing,listing)
 
 @Composable
 fun AppNavHost(
-    sessionViewModel: SessionViewModel = viewModel()
+    sessionViewModel: SessionViewModel,
+    biometricViewModel: BiometricGateViewModel
 ) {
     when (val session = sessionViewModel.state) {
         SessionState.Checking -> {
@@ -71,24 +75,35 @@ fun AppNavHost(
             key(session.navigationKey) {
                 PublicNavHost(
                     startAtLogin = session.startAtLogin,
-                    onAuthenticated = sessionViewModel::verifySession
+                    onAuthenticated =
+                        sessionViewModel::onPasswordAuthenticated
                 )
             }
         }
 
         is SessionState.Authenticated -> {
-            /*
-             * Ponto de integração futuro:
-             *
-             * verificar preferência de biometria
-             * → apresentar o gate local, se necessário
-             * → somente então compor AuthenticatedNavHost.
-             */
             key(session.navigationKey) {
-                AuthenticatedNavHost(
+                BiometricGate(
                     session = session,
-                    onSignOut = { sessionViewModel.signOut() }
-                )
+                    viewModel = biometricViewModel,
+                    onUsePassword = {
+                        biometricViewModel.bindSession(null)
+                        sessionViewModel.openLogin()
+                    }
+                ) {
+                    AuthenticatedNavHost(
+                        session = session,
+                        onSignOut = {
+                            biometricViewModel.bindSession(null)
+                            sessionViewModel.signOut()
+                        },
+                        biometricOption = {
+                            BiometricMenuOption(
+                                viewModel = biometricViewModel
+                            )
+                        }
+                    )
+                }
             }
         }
 
@@ -115,7 +130,7 @@ fun AppNavHost(
 @Composable
 private fun PublicNavHost(
     startAtLogin: Boolean,
-    onAuthenticated: () -> Unit
+    onAuthenticated: (String) -> Unit
 ) {
     val navController = rememberNavController()
 
@@ -171,7 +186,8 @@ private fun PublicNavHost(
 @Composable
 private fun AuthenticatedNavHost(
     session: SessionState.Authenticated,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    biometricOption: @Composable () -> Unit
 ) {
     val navController = rememberNavController()
 
@@ -189,7 +205,8 @@ private fun AuthenticatedNavHost(
                 composable(Screens.TENANT_MAIN_SCREEN) {
                     TenantMainScreen(
                         navController = navController,
-                        onSignOut = onSignOut
+                        onSignOut = onSignOut,
+                        biometricOption = biometricOption
                     )
                 }
 
@@ -206,7 +223,8 @@ private fun AuthenticatedNavHost(
                 composable(Screens.OWNER_MAIN_SCREEN) {
                     OwnerMainScreen(
                         navController = navController,
-                        onSignOut = onSignOut
+                        onSignOut = onSignOut,
+                        biometricOption = biometricOption
                     )
                 }
 
