@@ -26,7 +26,7 @@ import com.example.roommatehub.ui.session.SessionState
 import com.example.roommatehub.ui.session.SessionViewModel
 import com.example.roommatehub.ui.biometric.BiometricGate
 import com.example.roommatehub.ui.biometric.BiometricGateViewModel
-import com.example.roommatehub.ui.biometric.BiometricMenuOption
+import com.example.roommatehub.ui.biometric.BiometricPreferenceSwitch
 //---------Dados para teste do listing-----------//
 private val images = listOf (
     Pair(R.drawable.imagem_ap, "imagem_1"),
@@ -98,7 +98,7 @@ fun AppNavHost(
                             sessionViewModel.signOut()
                         },
                         biometricOption = {
-                            BiometricMenuOption(
+                            BiometricPreferenceSwitch(
                                 viewModel = biometricViewModel
                             )
                         }
@@ -205,8 +205,7 @@ private fun AuthenticatedNavHost(
                 composable(Screens.TENANT_MAIN_SCREEN) {
                     TenantMainScreen(
                         navController = navController,
-                        onSignOut = onSignOut,
-                        biometricOption = biometricOption
+                        onSignOut = onSignOut
                     )
                 }
 
@@ -214,7 +213,8 @@ private fun AuthenticatedNavHost(
                     TenantEditPersonalDataScreen(
                         navController = navController,
                         userId = session.uid,
-                        email = session.email
+                        email = session.email,
+                        biometricOption = biometricOption
                     )
                 }
             }
@@ -223,29 +223,39 @@ private fun AuthenticatedNavHost(
                 composable(Screens.OWNER_MAIN_SCREEN) {
                     OwnerMainScreen(
                         navController = navController,
-                        onSignOut = onSignOut,
-                        biometricOption = biometricOption
+                        onSignOut = onSignOut
                     )
                 }
 
                 composable(Screens.OWNER_EDIT_PERSONAL_DATA_SCREEN) {
-                    OwnerEditPersonalDataScreen(navController = navController)
+                    OwnerEditPersonalDataScreen(
+                        navController = navController,
+                        biometricOption = biometricOption
+                    )
                 }
 
                 composable(Screens.OWNER_FILL_PROPERTY_DATA_SCREEN) {
-                    OwnerFillPropertyDataScreen(navController = navController)
+                    OwnerFillPropertyDataScreen(
+                        navController = navController
+                    )
                 }
 
                 composable(Screens.OWNER_PRE_VIEW_LISTING_SCREEN) {
-                    OwnerPreViewListingScreen(navController = navController)
+                    OwnerPreViewListingScreen(
+                        navController = navController
+                    )
                 }
 
                 composable(Screens.OWNER_CREATE_LISTING_SCREEN) {
-                    OwnerCreateListingScreen(navController = navController)
+                    OwnerCreateListingScreen(
+                        navController = navController
+                    )
                 }
 
                 composable(Screens.OWNER_EDIT_LISTING_SCREEN) {
-                    OwnerEditListingScreen(navController = navController)
+                    OwnerEditListingScreen(
+                        navController = navController
+                    )
                 }
             }
         }

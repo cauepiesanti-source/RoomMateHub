@@ -105,7 +105,6 @@ typealias DeleteListing = (id: Int) -> Unit
 fun OwnerMainScreen(
     navController: NavController,
     onSignOut: () -> Unit,
-    biometricOption: @Composable () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     // 1. Controle do estado do menu lateral (aberto/fechado)
@@ -166,8 +165,6 @@ fun OwnerMainScreen(
                                 Spacer(modifier = Modifier.height(8.dp))
                             }
                         }
-                        Spacer(modifier = Modifier.height(16.dp))
-                        biometricOption()
                     }
                     Button(
                         modifier = Modifier

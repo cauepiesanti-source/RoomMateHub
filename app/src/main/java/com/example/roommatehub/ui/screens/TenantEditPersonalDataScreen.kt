@@ -44,14 +44,16 @@ fun TenantEditPersonalDataScreen(
     navController: NavController,
     userId: String,
     email: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    biometricOption: @Composable () -> Unit = {}
 ) {
     key(userId) {
         TenantEditPersonalDataContent(
             navController = navController,
             userId = userId,
             email = email,
-            modifier = modifier
+            modifier = modifier,
+            biometricOption = biometricOption
         )
     }
 }
@@ -61,7 +63,8 @@ private fun TenantEditPersonalDataContent(
     navController: NavController,
     userId: String,
     email: String,
-    modifier: Modifier
+    modifier: Modifier,
+    biometricOption: @Composable () -> Unit
 ) {
     val auth = remember { FirebaseAuth.getInstance() }
     val firestore = remember { FirebaseFirestore.getInstance() }
@@ -230,6 +233,10 @@ private fun TenantEditPersonalDataContent(
                         fieldLabels = tenantEditPersonalDataLabels,
                         readOnlyFields = setOf("Email")
                     )
+
+                    item(key = "biometric_preference") {
+                        biometricOption()
+                    }
 
                     item {
                         Button(

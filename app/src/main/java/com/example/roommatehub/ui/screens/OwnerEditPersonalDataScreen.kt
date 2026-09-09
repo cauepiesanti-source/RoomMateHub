@@ -34,10 +34,13 @@ import com.example.roommatehub.utils.components.*
 
 
 
-@Composable
-
 // Editar o construtor para receber uma rota e agir de acordo
-fun OwnerEditPersonalDataScreen( navController: NavController, modifier: Modifier = Modifier) {
+@Composable
+fun OwnerEditPersonalDataScreen(
+    navController: NavController,
+    modifier: Modifier = Modifier,
+    biometricOption: @Composable () -> Unit = {}
+) {
 
     var exp_cont by remember { mutableStateOf(false) }
 //    var exp_sex by remember { mutableStateOf(false) }
@@ -98,6 +101,9 @@ fun OwnerEditPersonalDataScreen( navController: NavController, modifier: Modifie
 //                set_sel_sex = set_sel_sex,
                 set_pers_data_val = set_pers_data_val
             )
+            item(key = "biometric_preference") {
+                biometricOption()
+            }
             item {
                 Button(
                     onClick = {
