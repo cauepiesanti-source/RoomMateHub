@@ -31,8 +31,18 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import com.example.roommatehub.utils.components.PasswordVisibilityToggle
 import com.example.roommatehub.utils.components.rememberPasswordVisibility
+import com.example.roommatehub.utils.validateAccountEmail
 private const val LOGIN_EMAIL_MAX_LENGTH = 100
 private const val LOGIN_PASSWORD_MAX_LENGTH = 20
+
+private fun acceptsLoginInput(
+    value: String,
+    maxLength: Int
+): Boolean =
+    value.length <= maxLength &&
+            value.none { character ->
+                character.isWhitespace() || character.isISOControl()
+            }
 
 @Composable
 fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
@@ -68,17 +78,21 @@ fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
             TextField(
                 value = user,
                 onValueChange = { newValue ->
-                    val normalizedValue = newValue.trim(' ')
-
-                    if (normalizedValue.length <= LOGIN_EMAIL_MAX_LENGTH) {
-                        user = normalizedValue
+                    if (
+                        acceptsLoginInput(
+                            value = newValue,
+                            maxLength = LOGIN_EMAIL_MAX_LENGTH
+                        )
+                    ) {
+                        user = newValue
                     }
 
                     loginFailed = false
                     loginError = null
                 },
                 placeholder = { Text("Email") },
-                enabled = !isSigningIn
+                enabled = !isSigningIn,
+                singleLine = true
             )
             Text(
                 text = "${user.length}/$LOGIN_EMAIL_MAX_LENGTH",
@@ -90,7 +104,12 @@ fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
             TextField(
                 value = password,
                 onValueChange = { newValue ->
-                    if (newValue.length <= LOGIN_PASSWORD_MAX_LENGTH) {
+                    if (
+                        acceptsLoginInput(
+                            value = newValue,
+                            maxLength = LOGIN_PASSWORD_MAX_LENGTH
+                        )
+                    ) {
                         password = newValue
                     }
 
@@ -141,6 +160,9 @@ fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
                     if (user.isBlank() || password.isEmpty()) {
                         loginFailed = true
                         loginError = "Informe o e-mail e a senha."
+                    } else if (!validateAccountEmail(user)) {
+                        loginFailed = true
+                        loginError = "Informe um e-mail válido."
                     } else {
                         isSigningIn = true
                         loginFailed = false

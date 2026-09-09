@@ -110,10 +110,13 @@ val opcoes_sexo = listOf("Masculino", "Feminino", "Outro")
 
 //------FUNÇÕES DE VALIDAÇÃO---------//
 
-fun validateEmailAdd(email_add: String):Boolean {
+private val emailRegex =
+    Regex("[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}")
 
-    //----------VALIDAR SE O EMAIL ESTÁ CADASTRADO A UMA CONTA--------//
+fun validateEmailAdd(email_add: String): Boolean =
+    emailRegex.matches(email_add)
 
-    val regex = "[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}".toRegex()
-    return regex.matches(email_add)
-}
+fun validateAccountEmail(email: String): Boolean =
+    email.isNotEmpty() &&
+            email.length <= MAX_EMAIL_ADD_LENGTH &&
+            validateEmailAdd(email)

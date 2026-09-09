@@ -1,7 +1,8 @@
 package com.example.roommatehub.ui.forms.tenant
 
 import androidx.compose.ui.text.input.TextFieldValue
-
+import com.example.roommatehub.utils.MAX_EMAIL_ADD_LENGTH
+import com.example.roommatehub.utils.validateAccountEmail
 internal val tenantPersonalDataLabels  = listOf(
     "Nome",
     "Sobrenome",
@@ -24,14 +25,10 @@ internal val tenantPersonalDataLabels  = listOf(
 private const val MAX_NAME_LENGTH = 20
 private const val MAX_LAST_NAME_LENGTH = 50
 private const val MAX_GENERAL_TEXT_LENGTH = 30
-private const val MAX_EMAIL_LENGTH = 100
 private const val MAX_USERNAME_LENGTH = 20
 private const val MIN_PASSWORD_LENGTH = 6
 private const val MAX_PASSWORD_LENGTH = 20
 private const val MAX_DESCRIPTION_LENGTH = 200
-
-private val emailRegex =
-    Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
 
 private fun onlyDigits(value: String, limit: Int): String =
     value.filter { it.isDigit() }.take(limit)
@@ -178,12 +175,8 @@ internal fun validateTenantField(
             else "CEP inválido. Use o formato 12345-678."
 
         "Email" ->
-            if (
-                value.isNotEmpty() &&
-                value.length <= MAX_EMAIL_LENGTH &&
-                emailRegex.matches(value)
-            ) null
-            else "Informe um e-mail válido, com até $MAX_EMAIL_LENGTH caracteres."
+            if (validateAccountEmail(value)) null
+            else "Informe um e-mail válido, com até $MAX_EMAIL_ADD_LENGTH caracteres."
 
         "Nome de usuário" ->
             if (
