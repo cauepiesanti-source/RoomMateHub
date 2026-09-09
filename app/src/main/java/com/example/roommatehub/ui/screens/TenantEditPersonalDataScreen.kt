@@ -36,6 +36,8 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import java.util.concurrent.atomic.AtomicBoolean
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalFocusManager
 
 @Composable
 fun TenantEditPersonalDataScreen(
@@ -107,6 +109,7 @@ private fun TenantEditPersonalDataContent(
     val form = rememberTenantFormState()
     val address = rememberTenantAddressController(form)
     val active = remember { AtomicBoolean(true) }
+    val focusManager = LocalFocusManager.current
 
     var originalProfile by remember {
         mutableStateOf<TenantProfile?>(null)
@@ -116,6 +119,7 @@ private fun TenantEditPersonalDataContent(
     var loadError by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var loadAttempt by remember { mutableStateOf(0) }
+    var showDiscardDialog by remember { mutableStateOf(false) }
 
     DisposableEffect(active) {
         onDispose {
@@ -182,7 +186,14 @@ private fun TenantEditPersonalDataContent(
         }
     }
 
+    val hasUnsavedChanges = originalProfile?.let { original ->
+        form.toProfile() != original
+    } ?: false
+
     val leaveScreen: () -> Unit = {
+        address.invalidate()
+        focusManager.clearFocus(force = true)
+
         if (!navController.popBackStack()) {
             navController.navigate(Screens.TENANT_MAIN_SCREEN) {
                 launchSingleTop = true
@@ -190,8 +201,19 @@ private fun TenantEditPersonalDataContent(
         }
     }
 
-    // Não abandonar uma gravação por meio do botão Voltar do sistema.
-    BackHandler(enabled = isSaving) {}
+    val requestLeaveScreen: () -> Unit = {
+        if (!isSaving) {
+            if (hasUnsavedChanges) {
+                showDiscardDialog = true
+            } else {
+                leaveScreen()
+            }
+        }
+    }
+
+    BackHandler {
+        requestLeaveScreen()
+    }
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -199,7 +221,7 @@ private fun TenantEditPersonalDataContent(
         Button(
             modifier = Modifier.padding(start = 15.dp, top = 30.dp),
             enabled = !isSaving,
-            onClick = leaveScreen
+            onClick = requestLeaveScreen
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -253,6 +275,7 @@ private fun TenantEditPersonalDataContent(
                         Button(
                             onClick = {
                                 originalProfile?.let { original ->
+                                    focusManager.clearFocus(force = true)
                                     address.invalidate()
                                     form.restore(original)
                                     message = null
@@ -330,6 +353,18 @@ private fun TenantEditPersonalDataContent(
         }
     }
 
+    if (showDiscardDialog) {
+        DiscardTenantChangesDialog(
+            onDismiss = {
+                showDiscardDialog = false
+            },
+            onConfirm = {
+                showDiscardDialog = false
+                leaveScreen()
+            }
+        )
+    }
+
     if (isSaving) {
         AlertDialog(
             onDismissRequest = {},
@@ -369,6 +404,32 @@ private fun TenantEditMessageDialog(
         confirmButton = {
             Button(onClick = onDismiss) {
                 Text("Entendi")
+            }
+        }
+    )
+}
+
+@Composable
+private fun DiscardTenantChangesDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Descartar alterações?")
+        },
+        text = {
+            Text("As alterações não confirmadas serão perdidas.")
+        },
+        confirmButton = {
+            Button(onClick = onConfirm) {
+                Text("Descartar")
+            }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = onDismiss) {
+                Text("Cancelar")
             }
         }
     )

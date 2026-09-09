@@ -32,7 +32,9 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-
+import androidx.compose.ui.text.input.VisualTransformation
+import com.example.roommatehub.utils.components.PasswordVisibilityToggle
+import com.example.roommatehub.utils.components.rememberPasswordVisibility
 @Composable
 private fun FormattedOutlinedTextField(
     label: String,
@@ -205,6 +207,15 @@ internal fun LazyListScope.tenantPersonalDataForm(
                     .padding(vertical = 4.dp)
             )
         } else {
+            val isPasswordField =
+                label == "Senha" || label == "Confirmar senha"
+
+            val passwordVisibility = if (isPasswordField) {
+                rememberPasswordVisibility()
+            } else {
+                null
+            }
+
             OutlinedTextField(
                 value = value,
                 onValueChange = { newValue ->
@@ -223,6 +234,25 @@ internal fun LazyListScope.tenantPersonalDataForm(
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                     errorContainerColor = MaterialTheme.colorScheme.surfaceVariant
                 ),
+                visualTransformation =
+                    passwordVisibility?.visualTransformation
+                        ?: VisualTransformation.None,
+                keyboardOptions = if (isPasswordField) {
+                    KeyboardOptions(keyboardType = KeyboardType.Password)
+                } else {
+                    KeyboardOptions.Default
+                },
+                singleLine = isPasswordField,
+                trailingIcon = if (passwordVisibility != null) {
+                    {
+                        PasswordVisibilityToggle(
+                            state = passwordVisibility,
+                            fieldLabel = label
+                        )
+                    }
+                } else {
+                    null
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 4.dp)

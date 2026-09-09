@@ -27,7 +27,10 @@ import com.example.roommatehub.utils.Screens
 import androidx.compose.ui.text.font.FontWeight
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import com.example.roommatehub.utils.components.PasswordVisibilityToggle
+import com.example.roommatehub.utils.components.rememberPasswordVisibility
 private const val LOGIN_EMAIL_MAX_LENGTH = 100
 private const val LOGIN_PASSWORD_MAX_LENGTH = 20
 
@@ -36,6 +39,7 @@ fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
 
     var user by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    val passwordVisibility = rememberPasswordVisibility()
     var loginFailed by remember { mutableStateOf(false) }
 
     var isSigningIn by remember { mutableStateOf(false) }
@@ -64,10 +68,12 @@ fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
             TextField(
                 value = user,
                 onValueChange = { newValue ->
-                    if(newValue.length <= LOGIN_EMAIL_MAX_LENGTH)
-                    {
-                        user = newValue
+                    val normalizedValue = newValue.trim(' ')
+
+                    if (normalizedValue.length <= LOGIN_EMAIL_MAX_LENGTH) {
+                        user = normalizedValue
                     }
+
                     loginFailed = false
                     loginError = null
                 },
@@ -84,8 +90,7 @@ fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
             TextField(
                 value = password,
                 onValueChange = { newValue ->
-                    if(newValue.length <= LOGIN_PASSWORD_MAX_LENGTH)
-                    {
+                    if (newValue.length <= LOGIN_PASSWORD_MAX_LENGTH) {
                         password = newValue
                     }
 
@@ -94,7 +99,18 @@ fun LoginScreen( navController: NavController, modifier: Modifier = Modifier) {
                 },
                 placeholder = { Text(text = "Senha") },
                 modifier = Modifier.padding(top = 10.dp),
-                enabled = !isSigningIn
+                enabled = !isSigningIn,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password
+                ),
+                visualTransformation = passwordVisibility.visualTransformation,
+                trailingIcon = {
+                    PasswordVisibilityToggle(
+                        state = passwordVisibility,
+                        enabled = !isSigningIn
+                    )
+                }
             )
             Text(
                 text = loginError ?: if (!loginFailed) {
