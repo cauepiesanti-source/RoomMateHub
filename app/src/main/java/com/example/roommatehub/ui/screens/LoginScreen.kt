@@ -32,17 +32,11 @@ import com.example.roommatehub.utils.components.PasswordVisibilityToggle
 import com.example.roommatehub.utils.components.rememberPasswordVisibility
 import com.example.roommatehub.utils.validateAccountEmail
 import com.example.roommatehub.utils.MAX_EMAIL_ADD_LENGTH
+import com.example.roommatehub.utils.acceptsAuthInput
 private const val LOGIN_EMAIL_MAX_LENGTH = 100
 private const val LOGIN_PASSWORD_MAX_LENGTH = 20
 
-private fun acceptsLoginInput(
-    value: String,
-    maxLength: Int
-): Boolean =
-    value.length <= maxLength &&
-            value.none { character ->
-                character.isWhitespace() || character.isISOControl()
-            }
+
 
 @Composable
 fun LoginScreen(
@@ -88,7 +82,7 @@ fun LoginScreen(
                 value = user,
                 onValueChange = { newValue ->
                     if (
-                        acceptsLoginInput(
+                        acceptsAuthInput(
                             value = newValue,
                             maxLength = LOGIN_EMAIL_MAX_LENGTH
                         )
@@ -123,7 +117,7 @@ fun LoginScreen(
                 value = password,
                 onValueChange = { newValue ->
                     if (
-                        acceptsLoginInput(
+                        acceptsAuthInput(
                             value = newValue,
                             maxLength = LOGIN_PASSWORD_MAX_LENGTH
                         )
@@ -163,7 +157,13 @@ fun LoginScreen(
             TextButton(modifier = Modifier
                 .padding(start = 170.dp)
                 .size(width = 135.dp, height = 30.dp),
-                onClick = { navController.navigate(Screens.RECOVERY_PASSWORD_REQUEST_SCREEN)},
+                onClick = {
+                    navController.navigate(
+                        Screens.RECOVERY_PASSWORD_REQUEST_SCREEN
+                    ) {
+                        launchSingleTop = true
+                    }
+                },
                 contentPadding = PaddingValues(start = 15.dp, top = 5.dp)
             )
             {

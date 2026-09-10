@@ -5,8 +5,6 @@ object Screens {
     const val ENTRY_SCREEN = "EntryScreen"
     const val LOGIN_SCREEN = "LoginScreen"
     const val RECOVERY_PASSWORD_REQUEST_SCREEN = "RecoveryPasswordRequestScreen"
-    const val RECOVERY_PASSWORD_RECEIVE_CODE_SCREEN = "RecoveryPasswordReceiveCodeScreen"
-    const val RECOVERY_PASSWORD_NEW_PASSWORD_SCREEN = "RecoveryPasswordNewPasswordScreen"
     const val CHOOSE_ACCOUNT_TYPE_SCREEN = "ChooseAccountTypeScreen"
     const val OWNER_FILL_PERSONAL_DATA_SCREEN = "OwnerFillPersonalDataScreen"
     const val OWNER_EDIT_PERSONAL_DATA_SCREEN = "OwnerEditPersonalDataScreen"

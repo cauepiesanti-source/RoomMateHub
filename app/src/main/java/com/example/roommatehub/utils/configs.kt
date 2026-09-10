@@ -13,18 +13,8 @@ const val MAX_IMAGES = 8
 
 const val QTD_FILEDS_HIDDEN = 2
 
-const val MAX_PASS_LENGTH = 15
-const val MAX_USERNAME_LENGTH = 15
 const val MAX_EMAIL_ADD_LENGTH = 100
-const val MAX_RECEIVE_CODE_LENGTH = 4
 
-const val MAX_NAME_LENGTH = 30
-
-const val MAX_LAST_NAME_LENGTH = 50
-
-const val CPF_LENGTH = 11
-
-const val BIRTH_DATE_LENGTH = 8
 
 
 
@@ -120,3 +110,12 @@ fun validateAccountEmail(email: String): Boolean =
     email.isNotEmpty() &&
             email.length <= MAX_EMAIL_ADD_LENGTH &&
             validateEmailAdd(email)
+
+fun acceptsAuthInput(
+    value: String,
+    maxLength: Int
+): Boolean =
+    value.length <= maxLength &&
+            value.none { character ->
+                character.isWhitespace() || character.isISOControl()
+            }

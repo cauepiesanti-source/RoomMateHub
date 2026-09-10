@@ -4,10 +4,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -21,19 +18,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.MutableState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.roommatehub.utils.BIRTH_DATE_LENGTH
-import com.example.roommatehub.utils.CPF_LENGTH
-import com.example.roommatehub.utils.MAX_LAST_NAME_LENGTH
-import com.example.roommatehub.utils.MAX_NAME_LENGTH
-import com.example.roommatehub.utils.MAX_USERNAME_LENGTH
 import com.example.roommatehub.utils.opcoes_contato
-import com.example.roommatehub.utils.opcoes_sexo
 import com.example.roommatehub.utils.personalDataLabels
 
 

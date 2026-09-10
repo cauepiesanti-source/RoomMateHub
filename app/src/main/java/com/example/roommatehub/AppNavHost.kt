@@ -163,14 +163,6 @@ private fun PublicNavHost(
             RecoveryPasswordRequestScreen(navController = navController)
         }
 
-        composable(Screens.RECOVERY_PASSWORD_RECEIVE_CODE_SCREEN) {
-            RecoveryPasswordReceiveCodeScreen(navController = navController)
-        }
-
-        composable(Screens.RECOVERY_PASSWORD_NEW_PASSWORD_SCREEN) {
-            RecoveryPasswordNewPasswordScreen(navController = navController)
-        }
-
         composable(Screens.CHOOSE_ACCOUNT_TYPE_SCREEN) {
             ChooseAccountTypeScreen(navController = navController)
         }
