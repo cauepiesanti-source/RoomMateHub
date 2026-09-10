@@ -27,6 +27,7 @@ import com.example.roommatehub.ui.session.SessionViewModel
 import com.example.roommatehub.ui.biometric.BiometricGate
 import com.example.roommatehub.ui.biometric.BiometricGateViewModel
 import com.example.roommatehub.ui.biometric.BiometricPreferenceSwitch
+import com.example.roommatehub.ui.biometric.BiometricEnableOffer
 //---------Dados para teste do listing-----------//
 private val images = listOf (
     Pair(R.drawable.imagem_ap, "imagem_1"),
@@ -97,11 +98,16 @@ fun AppNavHost(
                             biometricViewModel.bindSession(null)
                             sessionViewModel.signOut()
                         },
+                        biometricViewModel = biometricViewModel,
                         biometricOption = {
                             BiometricPreferenceSwitch(
                                 viewModel = biometricViewModel
                             )
                         }
+                    )
+
+                    BiometricEnableOffer(
+                        viewModel = biometricViewModel
                     )
                 }
             }
@@ -187,6 +193,7 @@ private fun PublicNavHost(
 private fun AuthenticatedNavHost(
     session: SessionState.Authenticated,
     onSignOut: () -> Unit,
+    biometricViewModel: BiometricGateViewModel,
     biometricOption: @Composable () -> Unit
 ) {
     val navController = rememberNavController()
@@ -214,7 +221,7 @@ private fun AuthenticatedNavHost(
                         navController = navController,
                         userId = session.uid,
                         email = session.email,
-                        biometricOption = biometricOption
+                        biometricViewModel = biometricViewModel
                     )
                 }
             }

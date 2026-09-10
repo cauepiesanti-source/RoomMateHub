@@ -94,8 +94,8 @@ class BiometricPromptHost(
                                 when (request.purpose) {
                                     BiometricPurpose.UNLOCK ->
                                         "Desbloquear RoomMateHub"
-
-                                    BiometricPurpose.ENABLE ->
+                                    BiometricPurpose.ENABLE,
+                                    BiometricPurpose.ENABLE_FOR_EDIT ->
                                         "Habilitar biometria"
                                 }
                             )

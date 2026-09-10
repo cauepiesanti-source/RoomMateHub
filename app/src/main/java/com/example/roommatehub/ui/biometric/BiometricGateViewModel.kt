@@ -13,13 +13,15 @@ import com.example.roommatehub.ui.session.SessionState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CompletableDeferred
 
 internal const val BIOMETRIC_AUTHENTICATORS =
     BiometricManager.Authenticators.BIOMETRIC_STRONG
 
 enum class BiometricPurpose {
     UNLOCK,
-    ENABLE
+    ENABLE,
+    ENABLE_FOR_EDIT
 }
 
 data class BiometricRequest(
@@ -38,15 +40,35 @@ data class BiometricGateState(
     val message: String? = null
 )
 
+internal class PreparedBiometricChange(
+    val sessionKey: String,
+    val uid: String,
+    val original: Boolean,
+    val target: Boolean,
+    var authorized: Boolean = false
+)
+
 class BiometricGateViewModel(
     application: Application
 ) : AndroidViewModel(application) {
+
+    private var offerEvaluated = false
+
+    private var preparedChange by mutableStateOf<PreparedBiometricChange?>(null)
+
+    private var editAuthentication: CompletableDeferred<Unit>? = null
 
     private val preferences = BiometricPreferences(application)
     private val biometricManager = BiometricManager.from(application)
 
     private var session: SessionState.Authenticated? = null
     private var readJob: Job? = null
+
+    var offerVisible by mutableStateOf(false)
+        private set
+
+    val editInProgress: Boolean
+        get() = preparedChange != null
 
     var state by mutableStateOf(BiometricGateState())
         private set
@@ -58,6 +80,15 @@ class BiometricGateViewModel(
         if (session?.navigationKey == newSession?.navigationKey) {
             return
         }
+
+        editAuthentication?.completeExceptionally(
+            IllegalStateException("A sessão mudou durante a confirmação.")
+        )
+        editAuthentication = null
+        preparedChange = null
+
+        offerEvaluated = false
+        offerVisible = false
 
         readJob?.cancel()
         session = newSession
@@ -83,7 +114,7 @@ class BiometricGateViewModel(
     fun readPreference() {
         val currentSession = session ?: return
 
-        if (state.saving) {
+        if (state.saving || editInProgress) {
             return
         }
 
@@ -120,6 +151,7 @@ class BiometricGateViewModel(
                 if (!unlocked) {
                     requestUnlock()
                 }
+                evaluateEnableOffer()
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -174,7 +206,11 @@ class BiometricGateViewModel(
     private fun requestAuthentication(purpose: BiometricPurpose) {
         val currentSession = session ?: return
 
-        if (pendingRequest != null || state.saving) {
+        if (
+            pendingRequest != null ||
+            state.saving ||
+            (editInProgress && purpose != BiometricPurpose.ENABLE_FOR_EDIT)
+        ) {
             return
         }
 
@@ -233,6 +269,11 @@ class BiometricGateViewModel(
 
             BiometricPurpose.ENABLE -> {
                 persistPreference(enabled = true)
+            }
+
+            BiometricPurpose.ENABLE_FOR_EDIT -> {
+                // Autoriza a continuação, sem gravar no DataStore.
+                editAuthentication?.complete(Unit)
             }
         }
     }
@@ -304,6 +345,13 @@ class BiometricGateViewModel(
                 }
             }
         )
+        if (request.purpose == BiometricPurpose.ENABLE_FOR_EDIT) {
+            editAuthentication?.completeExceptionally(
+                IllegalStateException(
+                    state.message ?: "Não foi possível confirmar a biometria."
+                )
+            )
+        }
     }
 
     fun promptLaunchFailed(
@@ -321,6 +369,13 @@ class BiometricGateViewModel(
                 "Não foi possível iniciar a autenticação biométrica. " +
                         "A configuração pode ser incompatível ou indisponível."
         )
+        if (request.purpose == BiometricPurpose.ENABLE_FOR_EDIT) {
+            editAuthentication?.completeExceptionally(
+                IllegalStateException(
+                    state.message ?: "Não foi possível abrir a autenticação biométrica."
+                )
+            )
+        }
     }
 
     fun disableConfirmed() {
@@ -329,7 +384,8 @@ class BiometricGateViewModel(
             !state.preferenceKnown ||
             !state.enabled ||
             state.saving ||
-            pendingRequest != null
+            pendingRequest != null ||
+            editInProgress
         ) {
             return
         }
@@ -341,44 +397,58 @@ class BiometricGateViewModel(
         val currentSession = session ?: return
         val key = currentSession.navigationKey
 
+        viewModelScope.launch {
+            try {
+                writePreference(
+                    sessionKey = key,
+                    uid = currentSession.uid,
+                    enabled = enabled
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (session?.navigationKey == key) {
+                    state = state.copy(
+                        message =
+                            "Não foi possível salvar a preferência. Tente novamente."
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun writePreference(
+        sessionKey: String,
+        uid: String,
+        enabled: Boolean
+    ) {
+        check(session?.navigationKey == sessionKey) {
+            "A sessão mudou."
+        }
+
         state = state.copy(
             saving = true,
             message = null
         )
 
-        viewModelScope.launch {
-            try {
-                preferences.setEnabled(currentSession.uid, enabled)
+        try {
+            preferences.setEnabled(uid, enabled)
 
-                if (session?.navigationKey != key) {
-                    return@launch
+            check(session?.navigationKey == sessionKey) {
+                "A sessão mudou durante o salvamento."
+            }
+
+            state = state.copy(
+                enabled = enabled,
+                message = if (enabled) {
+                    "Biometria habilitada para esta conta neste aparelho."
+                } else {
+                    "Biometria desabilitada para esta conta neste aparelho."
                 }
-
-                /*
-                 * Alterar a preferência não recria nem bloqueia o grafo
-                 * da execução que já está autorizada.
-                 */
-                state = state.copy(
-                    enabled = enabled,
-                    saving = false,
-                    message = if (enabled) {
-                        "Biometria habilitada para esta conta neste aparelho."
-                    } else {
-                        "Biometria desabilitada para esta conta neste aparelho."
-                    }
-                )
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                if (session?.navigationKey != key) {
-                    return@launch
-                }
-
-                state = state.copy(
-                    saving = false,
-                    message =
-                        "Não foi possível salvar a preferência. Tente novamente."
-                )
+            )
+        } finally {
+            if (session?.navigationKey == sessionKey) {
+                state = state.copy(saving = false)
             }
         }
     }
@@ -413,6 +483,152 @@ class BiometricGateViewModel(
             else ->
                 "Não foi possível confirmar a disponibilidade da biometria. " +
                         "Tente novamente ou use sua senha."
+        }
+    }
+
+    private fun evaluateEnableOffer() {
+        val currentSession = session ?: return
+
+        if (
+            offerEvaluated ||
+            !state.preferenceKnown ||
+            state.loading
+        ) {
+            return
+        }
+
+        offerEvaluated = true
+
+        offerVisible =
+            currentSession.authenticatedWithPassword &&
+                    state.unlocked &&
+                    !state.enabled &&
+                    !state.saving &&
+                    pendingRequest == null &&
+                    !editInProgress &&
+                    biometricManager.canAuthenticate(
+                        BIOMETRIC_AUTHENTICATORS
+                    ) == BiometricManager.BIOMETRIC_SUCCESS
+    }
+
+    fun dismissEnableOffer() {
+        offerVisible = false
+    }
+
+    fun acceptEnableOffer() {
+        if (!offerVisible) {
+            return
+        }
+
+        // Consome o convite antes de abrir o prompt.
+        offerVisible = false
+        requestEnable()
+    }
+
+    internal suspend fun prepareEditChange(
+        expectedSessionKey: String,
+        original: Boolean,
+        target: Boolean
+    ): PreparedBiometricChange {
+        val currentSession = checkNotNull(session) {
+            "A sessão não está disponível."
+        }
+
+        check(currentSession.navigationKey == expectedSessionKey) {
+            "A sessão mudou."
+        }
+
+        check(
+            state.unlocked &&
+                    state.preferenceKnown &&
+                    !state.loading &&
+                    !state.saving &&
+                    pendingRequest == null &&
+                    !editInProgress &&
+                    !offerVisible
+        ) {
+            "A configuração biométrica está ocupada ou indisponível."
+        }
+
+        check(state.enabled == original) {
+            "A preferência biométrica mudou. Reabra a edição para atualizá-la."
+        }
+
+        check(original != target) {
+            "Não existe alteração biométrica para confirmar."
+        }
+
+        val change = PreparedBiometricChange(
+            sessionKey = currentSession.navigationKey,
+            uid = currentSession.uid,
+            original = original,
+            target = target
+        )
+
+        preparedChange = change
+
+        try {
+            if (target) {
+                val waiting = CompletableDeferred<Unit>()
+                editAuthentication = waiting
+
+                try {
+                    requestAuthentication(BiometricPurpose.ENABLE_FOR_EDIT)
+
+                    check(
+                        pendingRequest?.purpose ==
+                                BiometricPurpose.ENABLE_FOR_EDIT
+                    ) {
+                        state.message ?: "A biometria não está disponível."
+                    }
+
+                    waiting.await()
+                } finally {
+                    if (editAuthentication === waiting) {
+                        editAuthentication = null
+                    }
+                }
+            }
+
+            check(
+                preparedChange === change &&
+                        session?.navigationKey == change.sessionKey
+            ) {
+                "A sessão mudou durante a confirmação."
+            }
+
+            change.authorized = true
+            return change
+        } catch (error: Exception) {
+            releaseEditChange(change)
+            throw error
+        }
+    }
+
+    internal suspend fun commitEditChange(
+        change: PreparedBiometricChange
+    ) {
+        check(
+            preparedChange === change &&
+                    change.authorized &&
+                    session?.navigationKey == change.sessionKey &&
+                    state.enabled == change.original
+        ) {
+            "A autorização da alteração biométrica não está mais disponível."
+        }
+
+        writePreference(
+            sessionKey = change.sessionKey,
+            uid = change.uid,
+            enabled = change.target
+        )
+    }
+
+    internal fun releaseEditChange(
+        change: PreparedBiometricChange
+    ) {
+        if (preparedChange === change) {
+            preparedChange = null
         }
     }
 }

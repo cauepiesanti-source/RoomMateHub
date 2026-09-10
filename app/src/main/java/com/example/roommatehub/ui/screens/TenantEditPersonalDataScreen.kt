@@ -15,143 +15,65 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.roommatehub.data.TenantProfile
 import com.example.roommatehub.ui.forms.tenant.rememberTenantAddressController
-import com.example.roommatehub.ui.forms.tenant.rememberTenantFormState
 import com.example.roommatehub.ui.forms.tenant.tenantEditPersonalDataLabels
 import com.example.roommatehub.ui.forms.tenant.tenantPersonalDataForm
 import com.example.roommatehub.utils.Screens
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Source
-import java.util.concurrent.atomic.AtomicBoolean
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.platform.LocalFocusManager
-
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.roommatehub.ui.biometric.BiometricGateViewModel
+import com.example.roommatehub.ui.biometric.BiometricPreferenceField
 @Composable
 fun TenantEditPersonalDataScreen(
     navController: NavController,
     userId: String,
     email: String,
-    modifier: Modifier = Modifier,
-    biometricOption: @Composable () -> Unit = {}
+    biometricViewModel: BiometricGateViewModel,
+    modifier: Modifier = Modifier
 ) {
-    key(userId) {
-        TenantEditPersonalDataContent(
-            navController = navController,
-            userId = userId,
-            email = email,
-            modifier = modifier,
-            biometricOption = biometricOption
+    val editViewModel: TenantEditViewModel = viewModel()
+
+    LaunchedEffect(userId, email, biometricViewModel) {
+        editViewModel.initialize(
+            uid = userId,
+            accountEmail = email,
+            biometricViewModel = biometricViewModel
         )
     }
+
+    TenantEditPersonalDataContent(
+        navController = navController,
+        edit = editViewModel,
+        biometrics = biometricViewModel,
+        modifier = modifier
+    )
 }
 
 @Composable
 private fun TenantEditPersonalDataContent(
     navController: NavController,
-    userId: String,
-    email: String,
-    modifier: Modifier,
-    biometricOption: @Composable () -> Unit
+    edit: TenantEditViewModel,
+    biometrics: BiometricGateViewModel,
+    modifier: Modifier
 ) {
-    val auth = remember { FirebaseAuth.getInstance() }
-    val firestore = remember { FirebaseFirestore.getInstance() }
-
-    val form = rememberTenantFormState()
+    val form = edit.form
     val address = rememberTenantAddressController(form)
-    val active = remember { AtomicBoolean(true) }
     val focusManager = LocalFocusManager.current
 
-    var originalProfile by remember {
-        mutableStateOf<TenantProfile?>(null)
+    var showDiscardDialog by rememberSaveable {
+        mutableStateOf(false)
     }
-    var isLoading by remember { mutableStateOf(true) }
-    var isSaving by remember { mutableStateOf(false) }
-    var loadError by remember { mutableStateOf<String?>(null) }
-    var message by remember { mutableStateOf<String?>(null) }
-    var loadAttempt by remember { mutableStateOf(0) }
-    var showDiscardDialog by remember { mutableStateOf(false) }
-
-    DisposableEffect(active) {
-        onDispose {
-            active.set(false)
-        }
-    }
-
-    DisposableEffect(firestore, userId, loadAttempt) {
-        var cancelled = false
-
-        isLoading = true
-        loadError = null
-
-        firestore.collection("users")
-            .document(userId)
-            .get(Source.SERVER)
-            .addOnSuccessListener { document ->
-                if (
-                    !cancelled &&
-                    active.get() &&
-                    auth.currentUser?.uid == userId
-                ) {
-                    val result = runCatching {
-                        require(document.exists()) {
-                            "O perfil não foi encontrado."
-                        }
-                        require(document.getString("accountType") == "Tenant") {
-                            "Este perfil não é de inquilino."
-                        }
-
-                        TenantProfile.fromDocument(document)
-                    }
-
-                    result.onSuccess { profile ->
-                        address.invalidate()
-                        form.restore(profile)
-                        form["Email"] = email
-
-                        originalProfile = profile
-                        isLoading = false
-                    }.onFailure {
-                        loadError =
-                            "Não foi possível carregar o perfil. " +
-                                    "O documento está ausente, incompleto ou incompatível."
-                        isLoading = false
-                    }
-                }
-            }
-            .addOnFailureListener {
-                if (
-                    !cancelled &&
-                    active.get() &&
-                    auth.currentUser?.uid == userId
-                ) {
-                    loadError =
-                        "Não foi possível carregar o perfil. " +
-                                "Verifique a conexão e tente novamente."
-                    isLoading = false
-                }
-            }
-
-        onDispose {
-            cancelled = true
-        }
-    }
-
-    val hasUnsavedChanges = originalProfile?.let { original ->
-        form.toProfile() != original
-    } ?: false
 
     val leaveScreen: () -> Unit = {
         address.invalidate()
@@ -165,8 +87,8 @@ private fun TenantEditPersonalDataContent(
     }
 
     val requestLeaveScreen: () -> Unit = {
-        if (!isSaving) {
-            if (hasUnsavedChanges) {
+        if (!edit.isSaving) {
+            if (edit.hasUnsavedChanges) {
                 showDiscardDialog = true
             } else {
                 leaveScreen()
@@ -174,16 +96,31 @@ private fun TenantEditPersonalDataContent(
         }
     }
 
+    LaunchedEffect(edit.saveCompleted) {
+        if (edit.saveCompleted) {
+            edit.consumeSaveCompleted()
+            leaveScreen()
+        }
+    }
+
     BackHandler {
         requestLeaveScreen()
     }
+
+    val biometricState = biometrics.state
+
+    val biometricBusy =
+        biometricState.loading ||
+                biometricState.saving ||
+                biometrics.pendingRequest != null ||
+                biometrics.editInProgress
 
     Column(
         modifier = modifier.fillMaxSize()
     ) {
         Button(
             modifier = Modifier.padding(start = 15.dp, top = 30.dp),
-            enabled = !isSaving,
+            enabled = !edit.isSaving,
             onClick = requestLeaveScreen
         ) {
             Icon(
@@ -193,31 +130,26 @@ private fun TenantEditPersonalDataContent(
         }
 
         when {
-            isLoading -> {
+            edit.isLoading -> {
                 Text(
                     text = "Carregando dados...",
                     modifier = Modifier.padding(16.dp)
                 )
             }
 
-            loadError != null -> {
+            edit.loadError != null -> {
                 Column(
                     modifier = Modifier.padding(16.dp)
                 ) {
-                    Text(loadError.orEmpty())
+                    Text(edit.loadError.orEmpty())
 
-                    Button(
-                        onClick = {
-                            isLoading = true
-                            loadAttempt++
-                        }
-                    ) {
+                    Button(onClick = edit::loadProfile) {
                         Text("Tentar novamente")
                     }
                 }
             }
 
-            originalProfile != null -> {
+            edit.originalProfile != null -> {
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
@@ -234,21 +166,64 @@ private fun TenantEditPersonalDataContent(
                         readOnlyFields = setOf("Email")
                     )
 
+                    item(key = "security_title") {
+                        // Mesmo padrão de "Preferências" e "Descrição Pessoal".
+                        Text(text = "Segurança")
+                    }
+
                     item(key = "biometric_preference") {
-                        biometricOption()
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            BiometricPreferenceField(
+                                checked = edit.biometricDraft,
+                                enabled =
+                                    edit.originalBiometric != null &&
+                                            !edit.isSaving &&
+                                            !biometricBusy,
+                                onCheckedChange = edit::setBiometricDraft
+                            )
+
+                            if (edit.originalBiometric == null) {
+                                Text(
+                                    "A preferência biométrica ainda " +
+                                            "não foi carregada."
+                                )
+
+                                OutlinedButton(
+                                    enabled = !biometricBusy && !edit.isSaving,
+                                    onClick = biometrics::readPreference
+                                ) {
+                                    Text("Verificar preferência biométrica")
+                                }
+                            }
+
+                            if (edit.hasBiometricChanges) {
+                                Text(
+                                    "Alteração pendente. Use " +
+                                            "“Confirmar alterações” para salvar."
+                                )
+                            }
+
+                            if (biometricState.loading) {
+                                Text("Carregando preferência...")
+                            }
+
+                            biometricState.message?.let {
+                                Text(it)
+                            }
+                        }
                     }
 
                     item {
                         Button(
                             onClick = {
-                                originalProfile?.let { original ->
-                                    focusManager.clearFocus(force = true)
-                                    address.invalidate()
-                                    form.restore(original)
-                                    message = null
-                                }
+                                focusManager.clearFocus(force = true)
+                                address.invalidate()
+                                edit.undoChanges()
                             },
-                            enabled = !isSaving,
+                            enabled = !edit.isSaving,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color.Red
                             ),
@@ -261,55 +236,15 @@ private fun TenantEditPersonalDataContent(
                     item {
                         Button(
                             onClick = {
-                                if (!isSaving) {
-                                    if (
-                                        form.hasInvalidFields(
-                                            tenantEditPersonalDataLabels
-                                        ) ||
-                                        form.hasInvalidPreferences()
-                                    ) {
-                                        message =
-                                            "Um ou mais campos estão com valores inválidos."
-                                    } else if (auth.currentUser?.uid != userId) {
-                                        message =
-                                            "A sessão mudou. Entre novamente na sua conta."
-                                    } else {
-                                        // Impede resultados antigos de CEP/GPS
-                                        // de alterar o formulário durante o envio.
-                                        address.invalidate()
-
-                                        val submittedProfile = form.toProfile()
-                                        isSaving = true
-                                        message = null
-
-                                        firestore.collection("users")
-                                            .document(userId)
-                                            .update(submittedProfile.toUpdateFields())
-                                            .addOnSuccessListener {
-                                                if (
-                                                    active.get() &&
-                                                    auth.currentUser?.uid == userId
-                                                ) {
-                                                    isSaving = false
-                                                    leaveScreen()
-                                                }
-                                            }
-                                            .addOnFailureListener {
-                                                if (
-                                                    active.get() &&
-                                                    auth.currentUser?.uid == userId
-                                                ) {
-                                                    isSaving = false
-                                                    message =
-                                                        "Não foi possível salvar as alterações. " +
-                                                                "Tente novamente."
-                                                }
-                                            }
-                                    }
-                                }
+                                focusManager.clearFocus(force = true)
+                                address.invalidate()
+                                edit.requestSave()
                             },
                             enabled =
-                                !isSaving && !address.isSearchingCep,
+                                !edit.isSaving &&
+                                        !address.isSearchingCep &&
+                                        !biometricBusy &&
+                                        edit.originalBiometric != null,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text("Confirmar alterações")
@@ -332,20 +267,53 @@ private fun TenantEditPersonalDataContent(
         )
     }
 
-    if (isSaving) {
+    if (edit.showDisableConfirmation) {
+        AlertDialog(
+            onDismissRequest = edit::cancelDisableConfirmation,
+            title = {
+                Text("Desabilitar biometria?")
+            },
+            text = {
+                Text(
+                    "Ao confirmar as alterações, o RoomMateHub deixará " +
+                            "de exigir biometria para esta conta neste aparelho."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = edit::confirmDisableAndSave
+                ) {
+                    Text("Confirmar alterações")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = edit::cancelDisableConfirmation
+                ) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    if (edit.isSaving) {
         AlertDialog(
             onDismissRequest = {},
-            title = { Text("Salvando alterações") },
-            text = { Text("Aguarde a conclusão do salvamento.") },
+            title = {
+                Text("Confirmando alterações")
+            },
+            text = {
+                Text(edit.savingMessage.orEmpty())
+            },
             confirmButton = {}
         )
     }
 
-    message?.let { currentMessage ->
+    edit.message?.let { currentMessage ->
         TenantEditMessageDialog(
             title = "Edição do perfil",
             message = currentMessage,
-            onDismiss = { message = null }
+            onDismiss = edit::clearMessage
         )
     }
 
