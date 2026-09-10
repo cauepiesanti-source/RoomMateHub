@@ -350,7 +350,7 @@ internal fun LazyListScope.tenantPersonalDataForm(
 
     item {
         val descriptionError =
-            validateDescription(state.description.value)
+            validateDescription(state.description.value.trim())
 
         OutlinedTextField(
             value = state.description.value,

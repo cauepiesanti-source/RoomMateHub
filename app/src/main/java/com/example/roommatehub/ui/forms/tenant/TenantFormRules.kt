@@ -197,7 +197,7 @@ internal fun validateTenantField(
         else -> null
     }
 
-internal fun validateDescription(value: String): String? =
+internal fun  validateDescription(value: String): String? =
     if (value.isNotEmpty() && value.length <= MAX_DESCRIPTION_LENGTH) null
     else "A descrição deve conter entre 1 e ${MAX_DESCRIPTION_LENGTH} caracteres."
 
