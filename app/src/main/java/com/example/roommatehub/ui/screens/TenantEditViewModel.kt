@@ -151,7 +151,7 @@ internal class TenantEditViewModel : ViewModel() {
         }
     }
 
-    fun setBiometricDraft(value: Boolean) {
+    fun updateBiometricDraft(value: Boolean) {
         if (
             isSaving ||
             originalBiometric == null ||

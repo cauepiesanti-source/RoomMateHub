@@ -182,7 +182,7 @@ private fun TenantEditPersonalDataContent(
                                     edit.originalBiometric != null &&
                                             !edit.isSaving &&
                                             !biometricBusy,
-                                onCheckedChange = edit::setBiometricDraft
+                                onCheckedChange = edit::updateBiometricDraft
                             )
 
                             if (edit.originalBiometric == null) {
