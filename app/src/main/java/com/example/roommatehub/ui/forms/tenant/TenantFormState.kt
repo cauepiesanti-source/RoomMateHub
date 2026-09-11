@@ -99,7 +99,7 @@ internal class TenantFormState {
         birthDate = this["Data de Nascimento"],
         phone = this["Telefone"],
         nationality = this["Nacionalidade"],
-        profession = this["Profisssão"],
+        profession = this["Profissão"],
         education = this["Formação"],
         cep = this["CEP"],
         state = this["Estado"],
@@ -122,7 +122,7 @@ internal class TenantFormState {
         this["Data de Nascimento"] = profile.birthDate
         this["Telefone"] = profile.phone
         this["Nacionalidade"] = profile.nationality
-        this["Profisssão"] = profile.profession
+        this["Profissão"] = profile.profession
         this["Formação"] = profile.education
         this["CEP"] = profile.cep
         this["Estado"] = profile.state

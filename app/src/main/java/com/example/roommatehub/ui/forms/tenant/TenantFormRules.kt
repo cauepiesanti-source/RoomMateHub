@@ -74,7 +74,7 @@ internal fun validateTenantField(
         if (value.matches(Regex("\\d\\.\\d{3}\\.\\d{3}"))) null
         else "RG inválido. Use o formato 1.234.567."
 
-    "Nacionalidade", "Profisssão", "Formação", "Estado", "Cidade" ->
+    "Nacionalidade", "Profissão", "Formação", "Estado", "Cidade" ->
         if (isCapitalizedLetters(value, MAX_GENERAL_TEXT_LENGTH)) null
         else "Use apenas letras, com inicial maiúscula e até $MAX_GENERAL_TEXT_LENGTH caracteres."
 
