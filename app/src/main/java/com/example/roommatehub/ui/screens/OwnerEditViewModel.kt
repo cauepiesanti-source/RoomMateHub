@@ -9,15 +9,13 @@ import com.example.roommatehub.ui.biometric.PreparedBiometricChange
 import com.example.roommatehub.ui.forms.owner.OwnerFormState
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
-import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import com.example.roommatehub.ui.forms.owner.ownerEditPersonalDataLabels
 
 internal class OwnerEditViewModel : ViewModel() {
     private val auth = FirebaseAuth.getInstance()
@@ -68,9 +66,7 @@ internal class OwnerEditViewModel : ViewModel() {
     val hasUnsavedChanges: Boolean
         get() =
             originalProfile?.let { form.toProfile() != it } == true ||
-                    form.hasPasswordDraft ||
                     hasBiometricChanges
-
     private val biometricBusy: Boolean
         get() =
             biometrics.state.loading ||
@@ -201,7 +197,7 @@ internal class OwnerEditViewModel : ViewModel() {
             originalProfile == null
         ) return false
 
-        if (form.hasInvalidFields(passwordOptional = true)) {
+        if (form.hasInvalidFields(ownerEditPersonalDataLabels)) {
             message = "Um ou mais campos estão com valores inválidos."
             return false
         }
@@ -235,7 +231,6 @@ internal class OwnerEditViewModel : ViewModel() {
         val submittedProfile = form.toProfile()
         val submittedBiometric = biometricDraft
         val originalPreference = originalBiometric ?: return
-        val submittedPassword = form["Senha"]
         val biometricChanged = submittedBiometric != originalPreference
 
         message = null
@@ -243,7 +238,6 @@ internal class OwnerEditViewModel : ViewModel() {
 
         viewModelScope.launch {
             var prepared: PreparedBiometricChange? = null
-            var passwordSaved = false
             var profileSaved = false
 
             try {
@@ -264,17 +258,6 @@ internal class OwnerEditViewModel : ViewModel() {
                 }
 
                 checkSession()
-
-                if (submittedPassword.isNotEmpty()) {
-                    savingMessage = "Alterando senha no Authentication..."
-
-                    val user = checkNotNull(auth.currentUser)
-                    user.updatePassword(submittedPassword).await()
-
-                    passwordSaved = true
-                    checkSession()
-                    form.clearPasswords()
-                }
 
                 if (submittedProfile != originalProfile) {
                     savingMessage = "Salvando dados pessoais..."
@@ -312,14 +295,6 @@ internal class OwnerEditViewModel : ViewModel() {
                 throw error
             } catch (error: Exception) {
                 val reason = when (error) {
-                    is FirebaseAuthRecentLoginRequiredException ->
-                        "Para alterar a senha, saia da conta pelo menu " +
-                                "e entre novamente com a senha atual. " +
-                                "Depois reabra a edição."
-
-                    is FirebaseAuthWeakPasswordException ->
-                        "A nova senha não atende à política do Firebase."
-
                     is FirebaseNetworkException ->
                         "Verifique a conexão e tente novamente."
 
@@ -331,13 +306,8 @@ internal class OwnerEditViewModel : ViewModel() {
                 }
 
                 message = buildString {
-                    if (passwordSaved) {
-                        append("A senha já foi alterada no Authentication. ")
-                    }
                     if (profileSaved) {
                         append("Os dados pessoais já foram salvos. ")
-                    }
-                    if (passwordSaved || profileSaved) {
                         append("As demais alterações continuam pendentes.\n\n")
                     }
                     append(reason)

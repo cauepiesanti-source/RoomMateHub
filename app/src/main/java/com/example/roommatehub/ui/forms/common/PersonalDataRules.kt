@@ -11,7 +11,7 @@ internal fun personalFieldLimit(label: String): Int = when (label) {
     "Data de Nascimento" -> 10
     "Telefone" -> 15
     "Email" -> MAX_EMAIL_ADD_LENGTH
-    "Nome de usuário", "Senha", "Confirmar senha" -> 20
+    "Senha", "Confirmar senha" -> 20
     else -> Int.MAX_VALUE
 }
 
@@ -57,14 +57,6 @@ internal fun validatePersonalDataField(
     "Email" ->
         if (validateAccountEmail(value)) null
         else "Informe um e-mail válido, com até $MAX_EMAIL_ADD_LENGTH caracteres."
-
-    "Nome de usuário" ->
-        if (
-            value.isNotEmpty() &&
-            value.length <= 20 &&
-            value.matches(Regex("[A-Za-z0-9._]+"))
-        ) null
-        else "Use letras, números, ponto ou sublinhado; máximo de 20 caracteres."
 
     "Senha" ->
         if (value.length in 6..20) null

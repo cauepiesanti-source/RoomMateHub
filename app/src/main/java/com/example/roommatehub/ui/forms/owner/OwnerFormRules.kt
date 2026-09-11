@@ -6,6 +6,11 @@ import com.example.roommatehub.utils.personalDataLabels
 
 internal val ownerPersonalDataLabels = personalDataLabels
 
+internal val ownerEditPersonalDataLabels =
+    ownerPersonalDataLabels.filterNot {
+        it == "Senha" || it == "Confirmar senha"
+    }
+
 internal val ownerFormattedFields = setOf(
     "CPF",
     "Data de Nascimento",
@@ -20,21 +25,8 @@ internal val ownerPasswordFields = setOf(
 internal fun validateOwnerField(
     label: String,
     value: String,
-    password: String,
-    confirmation: String,
-    passwordOptional: Boolean
-): String? {
-    if (
-        passwordOptional &&
-        password.isEmpty() &&
-        confirmation.isEmpty() &&
-        label in ownerPasswordFields
-    ) {
-        return null
-    }
-
-    return validatePersonalDataField(label, value, password)
-}
+    password: String
+): String? = validatePersonalDataField(label, value, password)
 
 internal fun validateOwnerContact(value: String): String? =
     if (value in opcoes_contato) null

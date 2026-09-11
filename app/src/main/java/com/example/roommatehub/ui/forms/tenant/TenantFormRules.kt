@@ -5,7 +5,7 @@ import com.example.roommatehub.ui.forms.common.formatPersonalDataValue
 import com.example.roommatehub.ui.forms.common.isCapitalizedLetters
 import com.example.roommatehub.ui.forms.common.personalDataCursorPosition
 import com.example.roommatehub.ui.forms.common.validatePersonalDataField
-internal val tenantPersonalDataLabels  = listOf(
+internal val tenantPersonalDataLabels = listOf(
     "Nome",
     "Sobrenome",
     "CPF",
@@ -13,13 +13,12 @@ internal val tenantPersonalDataLabels  = listOf(
     "Data de Nascimento",
     "Telefone",
     "Nacionalidade",
-    "Profisssão",
+    "Profissão",
     "Formação",
     "CEP",
     "Estado",
     "Cidade",
     "Email",
-    "Nome de usuário",
     "Senha",
     "Confirmar senha"
 )

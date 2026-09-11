@@ -19,7 +19,7 @@ import com.example.roommatehub.utils.components.rememberPasswordVisibility
 internal fun LazyListScope.ownerPersonalDataForm(
     state: OwnerFormState,
     enabled: Boolean = true,
-    passwordOptional: Boolean = false,
+    fieldLabels: List<String> = ownerPersonalDataLabels,
     readOnlyFields: Set<String> = emptySet()
 ) {
     item(key = "personal_title") {
@@ -27,10 +27,10 @@ internal fun LazyListScope.ownerPersonalDataForm(
     }
 
     items(
-        items = ownerPersonalDataLabels,
+        items = fieldLabels,
         key = { it }
     ) { label ->
-        val error = state.fieldError(label, passwordOptional)
+        val error = state.fieldError(label)
         val isPassword = label in ownerPasswordFields
 
         val visibility = if (isPassword) {
@@ -55,10 +55,6 @@ internal fun LazyListScope.ownerPersonalDataForm(
                     error != null -> Text(
                         error,
                         color = MaterialTheme.colorScheme.error
-                    )
-
-                    passwordOptional && isPassword -> Text(
-                        "Deixe vazio para manter a senha atual."
                     )
 
                     label == "Email" && label in readOnlyFields ->

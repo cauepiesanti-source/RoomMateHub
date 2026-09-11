@@ -13,7 +13,6 @@ data class TenantProfile(
     val nationality: String,
     val profession: String,
     val education: String,
-    val username: String,
     val cep: String,
     val state: String,
     val city: String,
@@ -34,8 +33,7 @@ data class TenantProfile(
         "phone" to phone,
         "nationality" to nationality,
         "profession" to profession,
-        "education" to education,
-        "username" to username
+        "education" to education
     )
 
     private fun addressFields(): Map<String, String> = mapOf(
@@ -98,7 +96,6 @@ data class TenantProfile(
                 nationality = requiredString("personalData.nationality"),
                 profession = requiredString("personalData.profession"),
                 education = requiredString("personalData.education"),
-                username = requiredString("personalData.username"),
                 cep = requiredString("address.cep"),
                 state = requiredString("address.state"),
                 city = requiredString("address.city"),

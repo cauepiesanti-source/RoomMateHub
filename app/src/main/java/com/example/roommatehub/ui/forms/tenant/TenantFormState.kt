@@ -101,7 +101,6 @@ internal class TenantFormState {
         nationality = this["Nacionalidade"],
         profession = this["Profisssão"],
         education = this["Formação"],
-        username = this["Nome de usuário"],
         cep = this["CEP"],
         state = this["Estado"],
         city = this["Cidade"],
@@ -125,7 +124,6 @@ internal class TenantFormState {
         this["Nacionalidade"] = profile.nationality
         this["Profisssão"] = profile.profession
         this["Formação"] = profile.education
-        this["Nome de usuário"] = profile.username
         this["CEP"] = profile.cep
         this["Estado"] = profile.state
         this["Cidade"] = profile.city

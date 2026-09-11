@@ -55,31 +55,17 @@ internal class OwnerFormState {
         if (accepted) values[label] = received
     }
 
-    fun fieldError(
-        label: String,
-        passwordOptional: Boolean
-    ): String? = validateOwnerField(
+    fun fieldError(label: String): String? = validateOwnerField(
         label = label,
         value = this[label],
-        password = this["Senha"],
-        confirmation = this["Confirmar senha"],
-        passwordOptional = passwordOptional
+        password = this["Senha"]
     )
 
-    fun hasInvalidFields(passwordOptional: Boolean = false): Boolean =
-        ownerPersonalDataLabels.any {
-            fieldError(it, passwordOptional) != null
-        } || validateOwnerContact(contactMethod) != null
-
-    val hasPasswordDraft: Boolean
-        get() =
-            this["Senha"].isNotEmpty() ||
-                    this["Confirmar senha"].isNotEmpty()
-
-    fun clearPasswords() {
-        restoreValue("Senha", "")
-        restoreValue("Confirmar senha", "")
-    }
+    fun hasInvalidFields(
+        labels: List<String> = ownerPersonalDataLabels
+    ): Boolean =
+        labels.any { fieldError(it) != null } ||
+                validateOwnerContact(contactMethod) != null
 
     fun clear() {
         ownerPersonalDataLabels.forEach { restoreValue(it, "") }
@@ -94,7 +80,6 @@ internal class OwnerFormState {
         birthDate = this["Data de Nascimento"],
         phone = this["Telefone"],
         email = this["Email"],
-        username = this["Nome de usuário"],
         contactMethod = contactMethod
     )
 
@@ -105,8 +90,6 @@ internal class OwnerFormState {
         restoreValue("Data de Nascimento", profile.birthDate)
         restoreValue("Telefone", profile.phone)
         restoreValue("Email", profile.email)
-        restoreValue("Nome de usuário", profile.username)
-        clearPasswords()
         contactMethod = profile.contactMethod
         contactExpanded = false
     }

@@ -10,7 +10,6 @@ data class OwnerProfile(
     val birthDate: String,
     val phone: String,
     val email: String,
-    val username: String,
     val contactMethod: String
 ) {
     private fun personalDataFields(): Map<String, String> = mapOf(
@@ -19,7 +18,6 @@ data class OwnerProfile(
         "cpf" to cpf,
         "birthDate" to birthDate,
         "phone" to phone,
-        "username" to username,
         "contactMethod" to contactMethod
     )
 
@@ -56,7 +54,6 @@ data class OwnerProfile(
                 birthDate = requiredString("personalData.birthDate"),
                 phone = requiredString("personalData.phone"),
                 email = requiredString("email"),
-                username = requiredString("personalData.username"),
                 contactMethod = requiredString("personalData.contactMethod")
             )
         }

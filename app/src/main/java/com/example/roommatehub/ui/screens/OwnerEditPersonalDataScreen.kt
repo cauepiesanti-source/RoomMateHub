@@ -19,7 +19,7 @@ import com.example.roommatehub.ui.biometric.BiometricGateViewModel
 import com.example.roommatehub.ui.biometric.BiometricPreferenceField
 import com.example.roommatehub.ui.forms.owner.ownerPersonalDataForm
 import com.example.roommatehub.utils.Screens
-
+import com.example.roommatehub.ui.forms.owner.ownerEditPersonalDataLabels
 @Composable
 fun OwnerEditPersonalDataScreen(
     navController: NavController,
@@ -120,10 +120,9 @@ fun OwnerEditPersonalDataScreen(
                     ownerPersonalDataForm(
                         state = edit.form,
                         enabled = !edit.isSaving,
-                        passwordOptional = true,
+                        fieldLabels = ownerEditPersonalDataLabels,
                         readOnlyFields = setOf("Email")
                     )
-
                     item(key = "security_title") {
                         Text("Segurança")
                     }
