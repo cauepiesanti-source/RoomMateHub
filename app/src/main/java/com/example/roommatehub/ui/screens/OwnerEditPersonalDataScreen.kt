@@ -1,144 +1,276 @@
-@file:JvmName("OwnerEditPersonalDataScreenKt")
-
 package com.example.roommatehub.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.example.roommatehub.ui.theme.RoomMateHubTheme
-import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.padding
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import com.example.roommatehub.ui.biometric.BiometricGateViewModel
+import com.example.roommatehub.ui.biometric.BiometricPreferenceField
+import com.example.roommatehub.ui.forms.owner.ownerPersonalDataForm
 import com.example.roommatehub.utils.Screens
-import com.example.roommatehub.utils.*
-import com.example.roommatehub.utils.components.*
 
-
-
-// Editar o construtor para receber uma rota e agir de acordo
 @Composable
 fun OwnerEditPersonalDataScreen(
     navController: NavController,
-    modifier: Modifier = Modifier,
-    biometricOption: @Composable () -> Unit = {}
+    userId: String,
+    email: String,
+    biometricViewModel: BiometricGateViewModel,
+    modifier: Modifier = Modifier
 ) {
+    val edit: OwnerEditViewModel = viewModel(key = "owner-edit:$userId")
+    val focus = LocalFocusManager.current
+    val biometricState = biometricViewModel.state
 
-    var exp_cont by remember { mutableStateOf(false) }
-//    var exp_sex by remember { mutableStateOf(false) }
-    var sel_cont by remember { mutableStateOf("") }
-//    var sel_sex by remember { mutableStateOf("") }
-
-
-    // Lista de estados para cada campo
-    val pers_data_val = remember { personalDataLabels.map { mutableStateOf("") } }
-
-    //Implementação das funções
-
-    val set_exp_cont: Set_exp_cont = { newExpCont ->
-        exp_cont = newExpCont
-    }
-//    val set_exp_sex: Set_exp_sex = { newExpSex ->
-//        exp_sex = newExpSex
-//    }
-    val set_sel_cont: Set_sel_cont = { newCont ->
-        sel_cont = newCont
-    }
-//    val set_sel_sex: Set_sel_sex = { newSex ->
-//        sel_sex = newSex
-//    }
-    val set_pers_data_val : Set_pers_data_val = { index, newValue ->
-        pers_data_val[index].value = newValue
+    var showDiscard by rememberSaveable {
+        mutableStateOf(false)
     }
 
+    LaunchedEffect(
+        userId,
+        email,
+        biometricState.sessionKey
+    ) {
+        edit.initialize(userId, email, biometricViewModel)
+    }
 
-    Column(
-        modifier = modifier.fillMaxSize()
-    )
-    {
-        Button(modifier = Modifier.padding(start = 15.dp, top = 30.dp), onClick = {navController.navigate(Screens.OWNER_MAIN_SCREEN)}) {
+    val leave: () -> Unit = {
+        focus.clearFocus(force = true)
+        if (!navController.popBackStack()) {
+            navController.navigate(Screens.OWNER_MAIN_SCREEN) {
+                popUpTo(Screens.OWNER_EDIT_PERSONAL_DATA_SCREEN) {
+                    inclusive = true
+                }
+                launchSingleTop = true
+            }
+        }
+    }
+
+    val requestLeave: () -> Unit = {
+        if (!edit.isSaving) {
+            if (edit.hasUnsavedChanges) {
+                showDiscard = true
+            } else {
+                leave()
+            }
+        }
+    }
+
+    BackHandler(onBack = requestLeave)
+
+    LaunchedEffect(edit.saveCompleted) {
+        if (edit.saveCompleted) {
+            edit.consumeSaveCompleted()
+            leave()
+        }
+    }
+
+    val biometricBusy =
+        biometricState.loading ||
+                biometricState.saving ||
+                biometricViewModel.pendingRequest != null ||
+                biometricViewModel.editInProgress ||
+                biometricViewModel.offerVisible
+
+    Column(modifier.fillMaxSize()) {
+        Button(
+            onClick = requestLeave,
+            enabled = !edit.isSaving,
+            modifier = Modifier.padding(start = 15.dp, top = 30.dp)
+        ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Voltar"
             )
         }
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),// espaçamento entre itens
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
 
-            fillPersonalData(
-                navController = navController,
-                exp_cont = exp_cont,
-//                exp_sex = exp_sex,
-                sel_cont = sel_cont,
-//                sel_sex = sel_sex,
-                pers_data_val = pers_data_val,
-                set_exp_cont = set_exp_cont,
-//                set_exp_sex = set_exp_sex,
-                set_sel_cont = set_sel_cont,
-//                set_sel_sex = set_sel_sex,
-                set_pers_data_val = set_pers_data_val
-            )
-            item(key = "biometric_preference") {
-                biometricOption()
+        when {
+            edit.isLoading -> {
+                Text(
+                    "Carregando dados...",
+                    modifier = Modifier.padding(16.dp)
+                )
             }
-            item {
-                Button(
-                    onClick = {
 
-                        //Fazer lógica de salvamento e atualização dos dados
-                        val status = true
-
-                        if (status){
-                            navController.navigate(Screens.OWNER_MAIN_SCREEN)
-                        }
-                        else
-                        {
-                            // Fazer algo para indicar que não deu certo
-                        }
-
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Confirmar Alterações")
+            edit.loadError != null -> {
+                Column(Modifier.padding(16.dp)) {
+                    Text(edit.loadError.orEmpty())
+                    Button(onClick = edit::loadProfile) {
+                        Text("Tentar novamente")
+                    }
                 }
-
             }
 
+            edit.originalProfile != null -> {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    ownerPersonalDataForm(
+                        state = edit.form,
+                        enabled = !edit.isSaving,
+                        passwordOptional = true,
+                        readOnlyFields = setOf("Email")
+                    )
 
+                    item(key = "security_title") {
+                        Text("Segurança")
+                    }
+
+                    item(key = "biometric_preference") {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            BiometricPreferenceField(
+                                checked = edit.biometricDraft,
+                                enabled =
+                                    edit.originalBiometric != null &&
+                                            !edit.isSaving &&
+                                            !biometricBusy,
+                                onCheckedChange = edit::updateBiometricDraft
+                            )
+
+                            if (edit.originalBiometric == null) {
+                                Text(
+                                    "A preferência biométrica ainda " +
+                                            "não foi carregada."
+                                )
+                                OutlinedButton(
+                                    enabled = !biometricBusy && !edit.isSaving,
+                                    onClick = biometricViewModel::readPreference
+                                ) {
+                                    Text("Verificar preferência biométrica")
+                                }
+                            }
+
+                            if (edit.hasBiometricChanges) {
+                                Text(
+                                    "Alteração pendente. Use " +
+                                            "“Confirmar alterações” para salvar."
+                                )
+                            }
+
+                            if (biometricState.loading) {
+                                Text("Carregando preferência...")
+                            }
+
+                            biometricState.message?.let { Text(it) }
+                        }
+                    }
+
+                    item {
+                        Button(
+                            onClick = {
+                                focus.clearFocus(force = true)
+                                edit.undoChanges()
+                            },
+                            enabled = !edit.isSaving,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.Red
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Desfazer alterações")
+                        }
+                    }
+
+                    item {
+                        Button(
+                            onClick = {
+                                focus.clearFocus(force = true)
+                                edit.requestSave()
+                            },
+                            enabled =
+                                !edit.isSaving &&
+                                        !biometricBusy &&
+                                        edit.originalBiometric != null,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Confirmar alterações")
+                        }
+                    }
+                }
+            }
         }
     }
-}
 
-@Preview(showBackground = true)
-@Composable
-fun OwnerEditPersonalDataScreenPreview() {
-    RoomMateHubTheme {
-        Surface {
-            val navController = rememberNavController()
-            OwnerEditPersonalDataScreen(navController = navController)
-        }
+    if (showDiscard) {
+        AlertDialog(
+            onDismissRequest = { showDiscard = false },
+            title = { Text("Descartar alterações?") },
+            text = {
+                Text("As alterações não confirmadas serão perdidas.")
+            },
+            confirmButton = {
+                Button(onClick = {
+                    showDiscard = false
+                    leave()
+                }) {
+                    Text("Descartar")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { showDiscard = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    if (edit.showDisableConfirmation) {
+        AlertDialog(
+            onDismissRequest = edit::cancelDisableConfirmation,
+            title = { Text("Desabilitar biometria?") },
+            text = {
+                Text(
+                    "Ao confirmar as alterações, o RoomMateHub deixará " +
+                            "de exigir biometria para esta conta neste aparelho."
+                )
+            },
+            confirmButton = {
+                Button(onClick = edit::confirmDisableAndSave) {
+                    Text("Confirmar alterações")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = edit::cancelDisableConfirmation) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    if (edit.isSaving) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Confirmando alterações") },
+            text = { Text(edit.savingMessage.orEmpty()) },
+            confirmButton = {}
+        )
+    }
+
+    edit.message?.let { message ->
+        AlertDialog(
+            onDismissRequest = edit::clearMessage,
+            title = { Text("Edição do perfil") },
+            text = { Text(message) },
+            confirmButton = {
+                Button(onClick = edit::clearMessage) {
+                    Text("Entendi")
+                }
+            }
+        )
     }
 }

@@ -230,10 +230,13 @@ fun OwnerMainScreen(
                         }
                     },
                     actions = {
-                        IconButton(onClick = {
-                            navController.navigate(Screens.OWNER_EDIT_PERSONAL_DATA_SCREEN)
-                            println("Ícone de Usuário Clicado!")
-                        }) {
+                        IconButton(
+                            onClick = {
+                                navController.navigate(Screens.OWNER_EDIT_PERSONAL_DATA_SCREEN) {
+                                    launchSingleTop = true
+                                }
+                            }
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.AccountCircle,
                                 contentDescription = "Perfil do Usuário"

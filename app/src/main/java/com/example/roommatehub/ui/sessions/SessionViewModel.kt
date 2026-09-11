@@ -11,7 +11,7 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import java.util.UUID
-
+import com.example.roommatehub.data.OwnerProfile
 enum class SessionAccountType {
     TENANT,
     OWNER
@@ -216,6 +216,19 @@ class SessionViewModel : ViewModel() {
                     if (profileResult.isFailure) {
                         invalidateSession(
                             "O perfil de inquilino está incompleto ou incompatível."
+                        )
+                        return@addOnSuccessListener
+                    }
+                }
+
+                if (accountType == SessionAccountType.OWNER) {
+                    val profileResult = runCatching {
+                        OwnerProfile.fromDocument(document)
+                    }
+
+                    if (profileResult.isFailure) {
+                        invalidateSession(
+                            "O perfil de proprietário está incompleto ou incompatível."
                         )
                         return@addOnSuccessListener
                     }

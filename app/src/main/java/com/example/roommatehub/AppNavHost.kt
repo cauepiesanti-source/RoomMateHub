@@ -20,13 +20,11 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.roommatehub.ui.session.SessionAccountType
 import com.example.roommatehub.ui.session.SessionState
 import com.example.roommatehub.ui.session.SessionViewModel
 import com.example.roommatehub.ui.biometric.BiometricGate
 import com.example.roommatehub.ui.biometric.BiometricGateViewModel
-import com.example.roommatehub.ui.biometric.BiometricPreferenceSwitch
 import com.example.roommatehub.ui.biometric.BiometricEnableOffer
 //---------Dados para teste do listing-----------//
 private val images = listOf (
@@ -98,12 +96,7 @@ fun AppNavHost(
                             biometricViewModel.bindSession(null)
                             sessionViewModel.signOut()
                         },
-                        biometricViewModel = biometricViewModel,
-                        biometricOption = {
-                            BiometricPreferenceSwitch(
-                                viewModel = biometricViewModel
-                            )
-                        }
+                        biometricViewModel = biometricViewModel
                     )
 
                     BiometricEnableOffer(
@@ -185,8 +178,7 @@ private fun PublicNavHost(
 private fun AuthenticatedNavHost(
     session: SessionState.Authenticated,
     onSignOut: () -> Unit,
-    biometricViewModel: BiometricGateViewModel,
-    biometricOption: @Composable () -> Unit
+    biometricViewModel: BiometricGateViewModel
 ) {
     val navController = rememberNavController()
 
@@ -229,7 +221,9 @@ private fun AuthenticatedNavHost(
                 composable(Screens.OWNER_EDIT_PERSONAL_DATA_SCREEN) {
                     OwnerEditPersonalDataScreen(
                         navController = navController,
-                        biometricOption = biometricOption
+                        userId = session.uid,
+                        email = session.email,
+                        biometricViewModel = biometricViewModel
                     )
                 }
 

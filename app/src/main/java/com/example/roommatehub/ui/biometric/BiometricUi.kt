@@ -13,10 +13,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -93,128 +89,6 @@ fun BiometricGate(
                 }
             }
         }
-    }
-}
-
-@Composable
-fun BiometricPreferenceSwitch(
-    viewModel: BiometricGateViewModel,
-    modifier: Modifier = Modifier
-) {
-    val state = viewModel.state
-
-    // Estado apenas do diálogo, não da preferência.
-    var showDisableConfirmation by rememberSaveable(state.sessionKey) {
-        mutableStateOf(false)
-    }
-
-    val busy =
-        state.loading ||
-                state.saving ||
-                    viewModel.editInProgress ||
-                        viewModel.pendingRequest != null
-
-    val canChangePreference =
-        state.preferenceKnown && !busy
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(
-            text = "Segurança",
-            style = MaterialTheme.typography.titleMedium
-        )
-
-        BiometricPreferenceField(
-            checked = state.enabled,
-            enabled = canChangePreference,
-            onCheckedChange = { requestedEnabled ->
-                if (
-                    canChangePreference &&
-                    requestedEnabled != state.enabled
-                ) {
-                    if (requestedEnabled) {
-                        viewModel.requestEnable()
-                    } else {
-                        showDisableConfirmation = true
-                    }
-                }
-            }
-        )
-
-        if (!state.preferenceKnown) {
-            Text(
-                text = "A preferência biométrica ainda não foi carregada.",
-                style = MaterialTheme.typography.bodySmall
-            )
-
-            OutlinedButton(
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !busy,
-                onClick = viewModel::readPreference
-            ) {
-                Text("Verificar preferência biométrica")
-            }
-        }
-
-        when {
-            state.loading -> {
-                Text("Carregando preferência...")
-            }
-
-            state.saving -> {
-                Text("Salvando preferência...")
-            }
-
-            viewModel.pendingRequest != null -> {
-                Text("Conclua a autenticação no Android.")
-            }
-        }
-
-        state.message?.let { message ->
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodySmall
-            )
-        }
-    }
-
-    if (showDisableConfirmation) {
-        AlertDialog(
-            onDismissRequest = {
-                showDisableConfirmation = false
-            },
-            title = {
-                Text("Desabilitar biometria?")
-            },
-            text = {
-                Text(
-                    "O RoomMateHub deixará de exigir biometria " +
-                            "para esta conta neste aparelho."
-                )
-            },
-            confirmButton = {
-                Button(
-                    enabled = canChangePreference,
-                    onClick = {
-                        showDisableConfirmation = false
-                        viewModel.disableConfirmed()
-                    }
-                ) {
-                    Text("Desabilitar")
-                }
-            },
-            dismissButton = {
-                OutlinedButton(
-                    onClick = {
-                        showDisableConfirmation = false
-                    }
-                ) {
-                    Text("Cancelar")
-                }
-            }
-        )
     }
 }
 
