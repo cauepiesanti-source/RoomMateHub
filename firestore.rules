@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -5,10 +6,10 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow create: if request.auth != null
-                    && request.auth.uid == userId;
+        && request.auth.uid == userId;
 
       allow read, update, delete: if request.auth != null
-                                  && request.auth.uid == userId;
+        && request.auth.uid == userId;
     }
 
     function signedIn() {
@@ -38,37 +39,40 @@ service cloud.firestore {
         && value <= 99999999999;
     }
 
-    function validListingImagePath(path, ownerId, listingId) {
-      return path is string
-        && path.split('/').size() == 4
-        && path.split('/')[0] == "listing-images"
-        && path.split('/')[1] == ownerId
-        && path.split('/')[2] == listingId
-        && path.split('/')[3].matches(
-          '[a-f0-9-]+[.](jpg|png|webp)'
-        );
-    }
+    // Validação otimizada dos caminhos das imagens.
 
-    function validImageAt(paths, index, ownerId, listingId) {
-      return paths.size() <= index
-        || validListingImagePath(
-          paths[index], ownerId, listingId
+    function validImageAt(paths, count, index, pattern) {
+      return count <= index
+        || (
+          paths[index] is string
+          && paths[index].matches(pattern)
         );
     }
 
     function validListingImages(paths, ownerId, listingId) {
+      let count = paths.size();
+
+      let pattern = 'listing-images/'
+        + ownerId + '/'
+        + listingId + '/'
+        + '[a-f0-9-]+[.](jpg|png|webp)';
+
       return paths is list
-        && paths.size() <= 8
-        && paths.toSet().size() == paths.size()
-        && validImageAt(paths, 0, ownerId, listingId)
-        && validImageAt(paths, 1, ownerId, listingId)
-        && validImageAt(paths, 2, ownerId, listingId)
-        && validImageAt(paths, 3, ownerId, listingId)
-        && validImageAt(paths, 4, ownerId, listingId)
-        && validImageAt(paths, 5, ownerId, listingId)
-        && validImageAt(paths, 6, ownerId, listingId)
-        && validImageAt(paths, 7, ownerId, listingId);
+        && count <= 8
+        && paths.toSet().size() == count
+        && ownerId.matches('[A-Za-z0-9_-]+')
+        && listingId.matches('[A-Za-z0-9_-]+')
+        && validImageAt(paths, count, 0, pattern)
+        && validImageAt(paths, count, 1, pattern)
+        && validImageAt(paths, count, 2, pattern)
+        && validImageAt(paths, count, 3, pattern)
+        && validImageAt(paths, count, 4, pattern)
+        && validImageAt(paths, count, 5, pattern)
+        && validImageAt(paths, count, 6, pattern)
+        && validImageAt(paths, count, 7, pattern);
     }
+
+    // Validação do endereço.
 
     function validListingAddress(address) {
       return address is map
@@ -90,6 +94,8 @@ service cloud.firestore {
         && validText(address.complement, 0, 120);
     }
 
+    // Validação dos valores financeiros.
+
     function validListingPricing(pricing, total) {
       return pricing is map
         && pricing.keys().hasAll([
@@ -110,6 +116,8 @@ service cloud.firestore {
           + pricing.condominiumMonthlyCents
           + pricing.propertyTaxMonthlyCents;
     }
+
+    // Validação completa dos dados do anúncio.
 
     function validListing(data, listingId) {
       return data.keys().hasAll([
@@ -158,16 +166,22 @@ service cloud.firestore {
       // Permite verificar a ausência do anúncio antes da criação
       // e durante a recuperação de uma tentativa que falhou.
       // Não permite ler documentos existentes por esta condição.
+
       allow get: if ownerAccount()
         && !exists(
           /databases/$(database)/documents/listings/$(listingId)
         );
+
+      // Permite ao proprietário ler seus anúncios
+      // e aos usuários autenticados ler anúncios ativos.
 
       allow read: if signedIn()
         && (
           resource.data.ownerId == request.auth.uid
           || resource.data.status == "ACTIVE"
         );
+
+      // Criação inicial do anúncio, antes do upload das imagens.
 
       allow create: if ownerAccount()
         && request.resource.data.ownerId == request.auth.uid
@@ -177,6 +191,8 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
         && validListing(request.resource.data, listingId);
+
+      // Finalização da criação ou edição de um anúncio existente.
 
       allow update: if ownerAccount()
         && resource.data.ownerId == request.auth.uid
@@ -197,6 +213,7 @@ service cloud.firestore {
         && validListing(request.resource.data, listingId);
 
       // Exclusivamente compensação da criação incompleta.
+
       allow delete: if ownerAccount()
         && resource.data.ownerId == request.auth.uid
         && resource.data.status == "CREATING";
