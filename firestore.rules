@@ -1,0 +1,205 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{userId} {
+      allow create: if request.auth != null
+                    && request.auth.uid == userId;
+
+      allow read, update, delete: if request.auth != null
+                                  && request.auth.uid == userId;
+    }
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownerAccount() {
+      return signedIn()
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.accountType == "Owner";
+    }
+
+    function validText(value, min, max) {
+      return value is string
+        && value.size() >= min
+        && value.size() <= max;
+    }
+
+    function validQuantity(value) {
+      return value in ["ONE", "TWO", "THREE_OR_MORE"];
+    }
+
+    function validMoney(value) {
+      return value is int
+        && value >= 0
+        && value <= 99999999999;
+    }
+
+    function validListingImagePath(path, ownerId, listingId) {
+      return path is string
+        && path.split('/').size() == 4
+        && path.split('/')[0] == "listing-images"
+        && path.split('/')[1] == ownerId
+        && path.split('/')[2] == listingId
+        && path.split('/')[3].matches(
+          '[a-f0-9-]+[.](jpg|png|webp)'
+        );
+    }
+
+    function validImageAt(paths, index, ownerId, listingId) {
+      return paths.size() <= index
+        || validListingImagePath(
+          paths[index], ownerId, listingId
+        );
+    }
+
+    function validListingImages(paths, ownerId, listingId) {
+      return paths is list
+        && paths.size() <= 8
+        && paths.toSet().size() == paths.size()
+        && validImageAt(paths, 0, ownerId, listingId)
+        && validImageAt(paths, 1, ownerId, listingId)
+        && validImageAt(paths, 2, ownerId, listingId)
+        && validImageAt(paths, 3, ownerId, listingId)
+        && validImageAt(paths, 4, ownerId, listingId)
+        && validImageAt(paths, 5, ownerId, listingId)
+        && validImageAt(paths, 6, ownerId, listingId)
+        && validImageAt(paths, 7, ownerId, listingId);
+    }
+
+    function validListingAddress(address) {
+      return address is map
+        && address.keys().hasAll([
+          "cep", "state", "city", "neighborhood",
+          "street", "number", "complement"
+        ])
+        && address.keys().hasOnly([
+          "cep", "state", "city", "neighborhood",
+          "street", "number", "complement"
+        ])
+        && address.cep is string
+        && address.cep.matches('[0-9]{8}')
+        && validText(address.state, 1, 80)
+        && validText(address.city, 1, 120)
+        && validText(address.neighborhood, 1, 120)
+        && validText(address.street, 1, 200)
+        && validText(address.number, 1, 30)
+        && validText(address.complement, 0, 120);
+    }
+
+    function validListingPricing(pricing, total) {
+      return pricing is map
+        && pricing.keys().hasAll([
+          "rentMonthlyCents",
+          "condominiumMonthlyCents",
+          "propertyTaxMonthlyCents"
+        ])
+        && pricing.keys().hasOnly([
+          "rentMonthlyCents",
+          "condominiumMonthlyCents",
+          "propertyTaxMonthlyCents"
+        ])
+        && validMoney(pricing.rentMonthlyCents)
+        && validMoney(pricing.condominiumMonthlyCents)
+        && validMoney(pricing.propertyTaxMonthlyCents)
+        && total is int
+        && total == pricing.rentMonthlyCents
+          + pricing.condominiumMonthlyCents
+          + pricing.propertyTaxMonthlyCents;
+    }
+
+    function validListing(data, listingId) {
+      return data.keys().hasAll([
+          "ownerId", "status", "buildingName", "address",
+          "areaSquareMeters", "pricing", "totalMonthlyCents",
+          "propertyAgeYears", "parkingSpaces", "bedrooms",
+          "bathrooms", "description", "imagePaths",
+          "revision", "lastMutationId", "createdAt", "updatedAt"
+        ])
+        && data.keys().hasOnly([
+          "ownerId", "status", "buildingName", "address",
+          "areaSquareMeters", "pricing", "totalMonthlyCents",
+          "propertyAgeYears", "parkingSpaces", "bedrooms",
+          "bathrooms", "description", "imagePaths",
+          "revision", "lastMutationId", "createdAt", "updatedAt"
+        ])
+        && data.ownerId is string
+        && data.status in ["CREATING", "ACTIVE"]
+        && validText(data.buildingName, 0, 120)
+        && validListingAddress(data.address)
+        && data.areaSquareMeters is number
+        && data.areaSquareMeters > 0
+        && data.areaSquareMeters <= 10000000
+        && validListingPricing(
+          data.pricing, data.totalMonthlyCents
+        )
+        && data.propertyAgeYears is int
+        && data.propertyAgeYears >= 0
+        && data.propertyAgeYears <= 2147483647
+        && validQuantity(data.parkingSpaces)
+        && validQuantity(data.bedrooms)
+        && validQuantity(data.bathrooms)
+        && validText(data.description, 1, 4000)
+        && validListingImages(
+          data.imagePaths, data.ownerId, listingId
+        )
+        && data.revision is int
+        && data.revision >= 0
+        && validText(data.lastMutationId, 1, 100)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /listings/{listingId} {
+
+      // Permite verificar a ausência do anúncio antes da criação
+      // e durante a recuperação de uma tentativa que falhou.
+      // Não permite ler documentos existentes por esta condição.
+      allow get: if ownerAccount()
+        && !exists(
+          /databases/$(database)/documents/listings/$(listingId)
+        );
+
+      allow read: if signedIn()
+        && (
+          resource.data.ownerId == request.auth.uid
+          || resource.data.status == "ACTIVE"
+        );
+
+      allow create: if ownerAccount()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == "CREATING"
+        && request.resource.data.revision == 0
+        && request.resource.data.imagePaths.size() == 0
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && validListing(request.resource.data, listingId);
+
+      allow update: if ownerAccount()
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.revision == resource.data.revision + 1
+        && (
+          (
+            resource.data.status == "CREATING"
+            && request.resource.data.status == "ACTIVE"
+          )
+          || (
+            resource.data.status == "ACTIVE"
+            && request.resource.data.status == "ACTIVE"
+          )
+        )
+        && validListing(request.resource.data, listingId);
+
+      // Exclusivamente compensação da criação incompleta.
+      allow delete: if ownerAccount()
+        && resource.data.ownerId == request.auth.uid
+        && resource.data.status == "CREATING";
+    }
+  }
+}
