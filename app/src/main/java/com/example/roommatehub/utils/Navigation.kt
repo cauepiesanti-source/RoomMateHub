@@ -1,5 +1,7 @@
 package com.example.roommatehub.utils
 
+import android.net.Uri
+
 object Screens {
 
     const val ENTRY_SCREEN = "EntryScreen"
@@ -8,9 +10,6 @@ object Screens {
     const val CHOOSE_ACCOUNT_TYPE_SCREEN = "ChooseAccountTypeScreen"
     const val OWNER_FILL_PERSONAL_DATA_SCREEN = "OwnerFillPersonalDataScreen"
     const val OWNER_EDIT_PERSONAL_DATA_SCREEN = "OwnerEditPersonalDataScreen"
-    const val OWNER_FILL_PROPERTY_DATA_SCREEN = "OwnerFillPropertyDataScreen"
-    const val OWNER_PRE_VIEW_LISTING_SCREEN = "OwnerPreViewListingScreen"
-    const val OWNER_CREATE_ACCOUNT_SCREEN = "OwnerCreateAccountScreen"
     const val OWNER_MAIN_SCREEN = "OwnerMainScreen"
     const val TENANT_FILL_PERSONAL_DATA_SCREEN = "TenantFillPersonalDataScreen"
     const val TENANT_CREATE_ACCOUNT_SCREEN = "TenantCreateAccountScreen"
@@ -21,7 +20,11 @@ object Screens {
 
     const val OWNER_CREATE_LISTING_SCREEN = "OwnerCreateListingScreen"
 
-    const val OWNER_EDIT_LISTING_SCREEN = "OwnerEditListingScreen"
+    const val OWNER_EDIT_LISTING_SCREEN =
+        "OwnerEditListingScreen/{listingId}"
+
+    fun ownerEditListingRoute(listingId: String): String =
+        "OwnerEditListingScreen/${Uri.encode(listingId)}"
 
 //    const val OWNER_CONFIRMATION_SCREEN = "OwnerConfirmationScreen"
 

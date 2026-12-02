@@ -50,7 +50,6 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.TextField
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.zIndex
 
@@ -64,7 +63,6 @@ import com.example.roommatehub.utils.listingData
 import com.example.roommatehub.utils.colors
 import com.example.roommatehub.utils.ListingDataClass
 import com.example.roommatehub.utils.Screens
-import com.example.roommatehub.utils.propertyDataLabels
 import androidx.compose.foundation.lazy.itemsIndexed
 
 @Composable
@@ -375,13 +373,14 @@ typealias DeleteListing = (id: Int) -> Unit
 // Fazer o botão vermelho (lixeira) para exclusão e o botão de lápis para edição
 // Colocar rota no navigation para a tela de edição
 @Composable
-fun OwnerMyListing (
+fun OwnerMyListing(
     navController: NavController,
     id: Int,
-    deleteListing :DeleteListing,
-    images: List<Pair<Int,String>>,
-    listingDataValues: Pair<List<String>,
-    List<String>>,modifier: Modifier = Modifier
+    deleteListing: DeleteListing,
+    images: List<Pair<Int, String>>,
+    listingDataValues: Pair<List<String>, List<String>>,
+    modifier: Modifier = Modifier,
+    listingId: String? = null
 )
 {
     var activeBtnIdx by remember{mutableStateOf(0)}
@@ -448,8 +447,13 @@ fun OwnerMyListing (
                     )
                     .align(Alignment.TopStart)
                     .zIndex(10f),
+                enabled = listingId != null,
                 onClick = {
-                    navController.navigate(Screens.OWNER_EDIT_LISTING_SCREEN)
+                    listingId?.let {
+                        navController.navigate(
+                            Screens.ownerEditListingRoute(it)
+                        )
+                    }
                 }
             )
             {
@@ -722,226 +726,7 @@ fun OwnerMyListingsFeed(
     }
 }
 
-@Composable
-fun OwnerCreateListing( navController: NavController, modifier: Modifier = Modifier) {
 
-    //Campos selecionáveis: Sexo, Vagas de garagem, Número de quartos, Número de banheiros,
-    //Idade do prédio
-
-    // Lista de estados para cada campo
-    val propertyDataValues = remember { propertyDataLabels.map { mutableStateOf("") } }
-    var descricao by remember { mutableStateOf("") }
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),// espaçamento entre itens
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-
-        item{
-            Text(text = "Informações do Imóvel")
-        }
-        items(propertyDataLabels.size) { i ->
-            if(propertyDataLabels[i] == "CEP")
-            {
-                // Renderiza o componente CEP especial
-//                CepInputField(
-//                    label = propertyDataLabels[i],
-//                    value = propertyDataValues[i].value,
-//                    onValueChange = { propertyDataValues[i].value = it },
-//                    onSearchClick = {
-//                        // TODO: Chamar a função de buscar CEP, por exemplo:
-//                        // searchCep(context, valueState.value)
-//                        // Ou, se for buscar via GPS, você chamaria a função que fizemos antes:
-//                        // getCurrentLocationAndAddress(context, onSuccess = {...}, onFailure = {...})
-//
-//                        // Exemplo de ação ao clicar:
-//                        println("Buscar CEP clicado para o CEP: ${propertyDataValues[i].value}")
-//
-//                        // Se o CEP for preenchido com o endereço
-//                        propertyDataValues[i].value = "99999-999" // Exemplo
-//                    },
-//                    modifier = Modifier.padding(vertical = 4.dp)
-//                )
-            }
-            else {
-                TextField(
-                    value = propertyDataValues[i].value,
-                    onValueChange = { propertyDataValues[i].value = it },
-                    label = { Text(propertyDataLabels[i]) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                )
-            }
-        }
-        item{
-            Text(text = "Descrição do Imóvel")
-        }
-        item{
-            TextField(
-                value = descricao,
-                onValueChange = {descricao = it  },
-                label = { Text("Descrição do Imóvel") },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp
-                    )
-            )
-
-        }
-        item{
-            Text("Adicionar Fotos")
-        }
-
-        item{
-            Button(onClick = {}) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = "Adicionar"
-                )
-            }
-        }
-        item {
-            Button(
-                onClick = { navController.navigate(Screens.OWNER_MAIN_SCREEN) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Criar anúncio")
-            }
-            Button(
-                onClick = {
-                    // Implementar lógica de limpar todos os campos
-                    propertyDataValues.forEach { field ->
-                        field.value = ""
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Red
-                )
-            ) {
-                Text("Limpar dados")
-            }
-        }
-
-
-    }
-}
-@Composable
-fun OwnerEditListing(navController: NavController, modifier: Modifier = Modifier)
-{
-    //Campos selecionáveis: Sexo, Vagas de garagem, Número de quartos, Número de banheiros,
-    //Idade do prédio
-
-    // Lista de estados para cada campo
-    val propertyDataValues = remember { propertyDataLabels.map { mutableStateOf("") } }
-    var descricao by remember { mutableStateOf("") }
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),// espaçamento entre itens
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-
-        item{
-            Text(text = "Informações do Imóvel")
-        }
-        items(propertyDataLabels.size) { i ->
-            if(propertyDataLabels[i] == "CEP")
-            {
-                // Renderiza o componente CEP especial
-//                CepInputField(
-//                    label = propertyDataLabels[i],
-//                    value = propertyDataValues[i].value,
-//                    onValueChange = { propertyDataValues[i].value = it },
-//                    onSearchClick = {
-//                        // TODO: Chamar a função de buscar CEP, por exemplo:
-//                        // searchCep(context, valueState.value)
-//                        // Ou, se for buscar via GPS, você chamaria a função que fizemos antes:
-//                        // getCurrentLocationAndAddress(context, onSuccess = {...}, onFailure = {...})
-//
-//                        // Exemplo de ação ao clicar:
-//                        println("Buscar CEP clicado para o CEP: ${propertyDataValues[i].value}")
-//
-//                        // Se o CEP for preenchido com o endereço
-//                        propertyDataValues[i].value = "99999-999" // Exemplo
-//                    },
-//                    modifier = Modifier.padding(vertical = 4.dp)
-//                )
-            }
-            else {
-                TextField(
-                    value = propertyDataValues[i].value,
-                    onValueChange = { propertyDataValues[i].value = it },
-                    label = { Text(propertyDataLabels[i]) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                )
-            }
-        }
-        item{
-            Text(text = "Descrição do Imóvel")
-        }
-        item{
-            TextField(
-                value = descricao,
-                onValueChange = {descricao = it  },
-                label = { Text("Descrição do Imóvel") },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp
-                    )
-            )
-
-        }
-        item{
-            Text("Adicionar Fotos")
-        }
-
-        item{
-            Button(onClick = {}) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = "Adicionar"
-                )
-            }
-        }
-        item {
-            Button(
-                onClick = {
-                    //Atualizar o BD antes de mudar a a tela
-                    navController.navigate(Screens.OWNER_MAIN_SCREEN)
-
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Confirmar alterações")
-            }
-            Button(
-                onClick = {
-                    // Implementar lógica de limpar todos os campos
-                    propertyDataValues.forEach { field ->
-                        field.value = ""
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Red
-                )
-            ) {
-                Text("Limpar dados")
-            }
-        }
-
-
-    }
-}
 
 
 @Composable

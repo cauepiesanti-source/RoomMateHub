@@ -26,6 +26,8 @@ import com.example.roommatehub.ui.session.SessionViewModel
 import com.example.roommatehub.ui.biometric.BiometricGate
 import com.example.roommatehub.ui.biometric.BiometricGateViewModel
 import com.example.roommatehub.ui.biometric.BiometricEnableOffer
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 //---------Dados para teste do listing-----------//
 private val images = listOf (
     Pair(R.drawable.imagem_ap, "imagem_1"),
@@ -227,27 +229,27 @@ private fun AuthenticatedNavHost(
                     )
                 }
 
-                composable(Screens.OWNER_FILL_PROPERTY_DATA_SCREEN) {
-                    OwnerFillPropertyDataScreen(
-                        navController = navController
-                    )
-                }
-
-                composable(Screens.OWNER_PRE_VIEW_LISTING_SCREEN) {
-                    OwnerPreViewListingScreen(
-                        navController = navController
-                    )
-                }
-
                 composable(Screens.OWNER_CREATE_LISTING_SCREEN) {
                     OwnerCreateListingScreen(
-                        navController = navController
+                        navController = navController,
+                        ownerId = session.uid
                     )
                 }
 
-                composable(Screens.OWNER_EDIT_LISTING_SCREEN) {
+                composable(
+                    route = Screens.OWNER_EDIT_LISTING_SCREEN,
+                    arguments = listOf(
+                        navArgument("listingId") {
+                            type = NavType.StringType
+                        }
+                    )
+                ) { entry ->
                     OwnerEditListingScreen(
-                        navController = navController
+                        navController = navController,
+                        ownerId = session.uid,
+                        listingId = requireNotNull(
+                            entry.arguments?.getString("listingId")
+                        )
                     )
                 }
             }
