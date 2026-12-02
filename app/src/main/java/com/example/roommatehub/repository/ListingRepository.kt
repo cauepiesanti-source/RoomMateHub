@@ -16,6 +16,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.util.UUID
+import android.util.Log
 
 const val MAX_LISTING_IMAGE_BYTES = 5 * 1024 * 1024
 
@@ -200,10 +201,22 @@ class ListingRepository(
                 }.await()
             }
 
-            for (upload in attempt.uploads) {
+            for ((index, upload) in attempt.uploads.withIndex()) {
                 checkUid(attempt.ownerId)
 
+                Log.d(
+                    "ListingRepository",
+                    "Lendo imagem ${index + 1}/${attempt.uploads.size}"
+                )
+
                 val bytes = readLocalImage(upload.image)
+
+                Log.d(
+                    "ListingRepository",
+                    "Enviando imagem ${index + 1}: " +
+                            "${bytes.size} bytes, ${upload.image.mimeType}"
+                )
+
                 val metadata = StorageMetadata.Builder()
                     .setContentType(upload.image.mimeType)
                     .build()
@@ -211,7 +224,17 @@ class ListingRepository(
                 storage.reference.child(upload.storagePath)
                     .putBytes(bytes, metadata)
                     .await()
+
+                Log.d(
+                    "ListingRepository",
+                    "Imagem ${index + 1} enviada com sucesso"
+                )
             }
+
+            Log.d(
+                "ListingRepository",
+                "Uploads concluídos. Finalizando anúncio no Firestore."
+            )
 
             val saved = firestore.runTransaction { transaction ->
                 checkUid(attempt.ownerId)
@@ -261,7 +284,12 @@ class ListingRepository(
             }.await()
 
             finishCommitted(attempt, saved)
-        } catch (_: Exception) {
+        } catch (exception: Exception) {
+            Log.e(
+                "ListingRepository",
+                "Falha ao salvar anúncio",
+                exception
+            )
             reconcile(attempt)
         }
     }
