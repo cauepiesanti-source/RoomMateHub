@@ -147,7 +147,9 @@ service cloud.firestore {
         && data.propertyAgeYears is int
         && data.propertyAgeYears >= 0
         && data.propertyAgeYears <= 2147483647
-        && validQuantity(data.parkingSpaces)
+        && data.parkingSpaces in [
+        "NONE", "ONE", "TWO", "THREE_OR_MORE"
+        ]
         && validQuantity(data.bedrooms)
         && validQuantity(data.bathrooms)
         && validText(data.description, 1, 4000)
