@@ -98,14 +98,10 @@ fun LazyListScope.listingForm(
                         enabled = enabled,
                         label = { Text(label) },
                         isError = error != null,
-                        supportingText = {
-                            if (error != null) {
-                                Text(error)
-                            } else if (label in ListingFormRules.moneyFields) {
-                                ListingFormRules.cents(state[label])?.let {
-                                    Text(ListingFormRules.brl(it))
-                                }
-                            }
+                        supportingText = if (error != null) {
+                            { Text(error) }
+                        } else {
+                            null
                         },
                         prefix = if (
                             label in ListingFormRules.moneyFields
@@ -240,7 +236,9 @@ private fun QuantityField(
     onChange: (String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val selected = ListingQuantity.entries.firstOrNull {
+    val options = ListingFormRules.quantityOptions(label)
+
+    val selected = options.firstOrNull {
         it.code == value
     }
 
@@ -269,7 +267,7 @@ private fun QuantityField(
                 expanded = expanded && enabled,
                 onDismissRequest = { expanded = false }
             ) {
-                ListingQuantity.entries.forEach { option ->
+                options.forEach { option ->
                     DropdownMenuItem(
                         text = { Text(option.label) },
                         onClick = {

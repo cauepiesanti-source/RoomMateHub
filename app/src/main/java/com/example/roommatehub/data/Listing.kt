@@ -13,6 +13,7 @@ enum class ListingQuantity(
     val code: String,
     val label: String
 ) {
+    NONE("NONE", "Nenhuma"),
     ONE("ONE", "1"),
     TWO("TWO", "2"),
     THREE_OR_MORE("THREE_OR_MORE", "3+");

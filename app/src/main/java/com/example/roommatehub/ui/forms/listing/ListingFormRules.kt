@@ -25,6 +25,12 @@ val quantityFields = setOf(
         "Número de banheiros"
 )
 
+fun quantityOptions(label: String): List<ListingQuantity> =
+    ListingQuantity.entries.filter {
+        label == "Vagas de garagem" ||
+                it != ListingQuantity.NONE
+    }
+
 private val partialMoney =
         Regex("[0-9]{0,9}(,[0-9]{0,2})?")
 
@@ -70,8 +76,8 @@ fun accept(label: String, received: String): String? {
 
     label in quantityFields -> {
         received.takeIf {
-            ListingQuantity.entries.any { option ->
-                    option.code == it
+            quantityOptions(label).any { option ->
+                option.code == it
             }
         }
     }
@@ -114,15 +120,14 @@ fun fieldError(label: String, value: String): String? {
         }
 
         if (label in quantityFields) {
-        return if (
-        ListingQuantity.entries.none { it.code == value }
+            return if (
+                quantityOptions(label).none { it.code == value }
             ) {
-                    "Selecione uma opção."
-                    } else {
-                    null
-                    }
-                    }
-
+                "Selecione uma opção."
+            } else {
+                null
+            }
+        }
                     return when (label) {
     "CEP" ->
     if (Regex("[0-9]{8}").matches(value)) null
