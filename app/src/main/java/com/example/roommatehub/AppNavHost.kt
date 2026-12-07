@@ -77,11 +77,24 @@ fun AppNavHost(
                 PublicNavHost(
                     startAtLogin = session.startAtLogin,
                     onAuthenticated =
-                        sessionViewModel::onPasswordAuthenticated
+                        sessionViewModel::onPasswordAuthenticated,
+                    onRegistered =
+                        sessionViewModel::onAccountCreated
                 )
             }
         }
-
+        is SessionState.EmailVerificationRequired -> {
+            EmailVerificationScreen(
+                email = session.email,
+                deadlineMillis = session.deadlineMillis,
+                message = sessionViewModel.verificationMessage,
+                sending = sessionViewModel.sendingVerification,
+                resendAvailableAt = sessionViewModel.resendAvailableAt,
+                onCheck = sessionViewModel::verifySession,
+                onResend = sessionViewModel::resendVerification,
+                onExit = sessionViewModel::openLogin
+            )
+        }
         is SessionState.Authenticated -> {
             key(session.navigationKey) {
                 BiometricGate(
@@ -127,11 +140,11 @@ fun AppNavHost(
         }
     }
 }
-
 @Composable
 private fun PublicNavHost(
     startAtLogin: Boolean,
-    onAuthenticated: (String) -> Unit
+    onAuthenticated: (String) -> Unit,
+    onRegistered: (String) -> Unit
 ) {
     val navController = rememberNavController()
 
@@ -163,11 +176,17 @@ private fun PublicNavHost(
         }
 
         composable(Screens.OWNER_FILL_PERSONAL_DATA_SCREEN) {
-            OwnerFillPersonalDataScreen(navController = navController)
+            OwnerFillPersonalDataScreen(
+                navController = navController,
+                onRegistered = onRegistered
+            )
         }
 
         composable(Screens.TENANT_FILL_PERSONAL_DATA_SCREEN) {
-            TenantFillPersonalDataScreen(navController = navController)
+            TenantFillPersonalDataScreen(
+                navController = navController,
+                onRegistered = onRegistered
+            )
         }
 
         composable(Screens.GET_CEP_SCREEN) {

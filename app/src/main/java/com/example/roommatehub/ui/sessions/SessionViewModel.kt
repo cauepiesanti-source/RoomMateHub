@@ -26,6 +26,12 @@ sealed interface SessionState {
         val navigationKey: String = UUID.randomUUID().toString()
     ) : SessionState
 
+    data class EmailVerificationRequired(
+        val uid: String,
+        val email: String,
+        val deadlineMillis: Long?
+    ) : SessionState
+
     data class Authenticated(
         val uid: String,
         val email: String,
@@ -50,6 +56,17 @@ class SessionViewModel : ViewModel() {
 
     var state: SessionState by mutableStateOf(SessionState.Checking)
         private set
+
+    var verificationMessage by mutableStateOf<String?>(null)
+        private set
+
+    var sendingVerification by mutableStateOf(false)
+        private set
+
+    var resendAvailableAt by mutableStateOf(0L)
+        private set
+
+    private var sendOnNextPendingUid: String? = null
 
     private var passwordAuthenticatedUid: String? = null
 
@@ -109,15 +126,92 @@ class SessionViewModel : ViewModel() {
         verifySession()
     }
 
+    fun onAccountCreated(uid: String) {
+        if (
+            state !is SessionState.Public ||
+            auth.currentUser?.uid != uid
+        ) {
+            return
+        }
+
+        passwordAuthenticatedUid = uid
+        sendOnNextPendingUid = uid
+
+        verifySession()
+    }
+
+    fun resendVerification() {
+        val pending =
+            state as? SessionState.EmailVerificationRequired
+                ?: return
+
+        if (
+            sendingVerification ||
+            System.currentTimeMillis() < resendAvailableAt
+        ) {
+            return
+        }
+
+        sendVerification(pending.uid)
+    }
+
+    private fun sendVerification(uid: String) {
+        val user = auth.currentUser ?: return
+
+        if (user.uid != uid || sendingVerification) return
+
+        val attempt = attemptVersion
+
+        sendingVerification = true
+        resendAvailableAt = System.currentTimeMillis() + 60_000L
+        verificationMessage = null
+
+        auth.setLanguageCode("pt-BR")
+
+        user.sendEmailVerification()
+            .addOnCompleteListener { task ->
+
+                if (!isCurrentAttempt(attempt, uid)) {
+                    return@addOnCompleteListener
+                }
+
+                sendingVerification = false
+
+                verificationMessage = if (task.isSuccessful) {
+                    "E-mail de confirmação enviado."
+                } else {
+                    "Não foi possível enviar o e-mail. " +
+                            "Confira a conexão e tente reenviar."
+                }
+            }
+    }
+
+    private fun resetVerification() {
+        verificationMessage = null
+        sendingVerification = false
+        resendAvailableAt = 0L
+        sendOnNextPendingUid = null
+    }
+
     fun verifySession() {
         val attempt = ++attemptVersion
         val user = auth.currentUser
+
+        if (
+            expectedUid != null &&
+            expectedUid != user?.uid
+        ) {
+            resetVerification()
+        }
+
+        sendingVerification = false
 
         if (user?.uid != passwordAuthenticatedUid) {
             passwordAuthenticatedUid = null
         }
 
         if (user == null) {
+            resetVerification()
             expectedUid = null
             state = SessionState.Public()
             return
@@ -137,11 +231,67 @@ class SessionViewModel : ViewModel() {
 
         user.reload()
             .addOnSuccessListener {
+
                 if (!isCurrentAttempt(attempt, uid)) {
                     return@addOnSuccessListener
                 }
 
+                val refreshed = auth.currentUser
+                    ?: return@addOnSuccessListener
+
+                if (!refreshed.isEmailVerified) {
+                    loadPendingVerification(attempt, uid)
+                    return@addOnSuccessListener
+                }
+
+                resetVerification()
+
                 refreshSessionToken(attempt, uid)
+            }
+            .addOnFailureListener { error ->
+                handleFailure(attempt, uid, error)
+            }
+    }
+
+    private fun loadPendingVerification(
+        attempt: Long,
+        uid: String
+    ) {
+        firestore.collection("users")
+            .document(uid)
+            .get(Source.SERVER)
+            .addOnSuccessListener { document ->
+
+                if (!isCurrentAttempt(attempt, uid)) {
+                    return@addOnSuccessListener
+                }
+
+                if (!document.exists()) {
+                    invalidateSession(
+                        "O cadastro não foi concluído. " +
+                                "Aguarde a limpeza da conta não " +
+                                "verificada e tente novamente."
+                    )
+                    return@addOnSuccessListener
+                }
+
+                val user = auth.currentUser
+                    ?: return@addOnSuccessListener
+
+                val creation = user.metadata?.creationTimestamp
+
+                state = SessionState.EmailVerificationRequired(
+                    uid = uid,
+                    email = user.email.orEmpty(),
+                    deadlineMillis = creation
+                        ?.takeIf { it > 0L }
+                        ?.plus(30 * 60_000L)
+                )
+
+                if (sendOnNextPendingUid == uid) {
+                    sendOnNextPendingUid = null
+                    sendVerification(uid)
+                }
             }
             .addOnFailureListener { error ->
                 handleFailure(attempt, uid, error)
@@ -312,6 +462,8 @@ class SessionViewModel : ViewModel() {
     }
 
     private fun invalidateSession(message: String) {
+
+        resetVerification()
         passwordAuthenticatedUid = null
         attemptVersion++
         expectedUid = null
@@ -326,6 +478,7 @@ class SessionViewModel : ViewModel() {
     }
 
     fun signOut(startAtLogin: Boolean = false) {
+        resetVerification()
         passwordAuthenticatedUid = null
         attemptVersion++
         expectedUid = null
