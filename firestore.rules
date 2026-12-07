@@ -5,19 +5,36 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     match /users/{userId} {
-      allow create: if request.auth != null
+      // Criação e leitura do próprio perfil são necessárias no cadastro.
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && !exists(
+          /databases/$(database)/documents/pendingAccountCleanup/$(userId)
+        );
+
+      allow get: if signedIn()
         && request.auth.uid == userId;
 
-      allow read, update, delete: if request.auth != null
+      allow update, delete: if verifiedUser()
         && request.auth.uid == userId;
+    }
+
+    // Exclusivo do Admin SDK; nunca acessível ao cliente.
+    match /pendingAccountCleanup/{userId} {
+      allow read, write: if false;
     }
 
     function signedIn() {
       return request.auth != null;
     }
 
-    function ownerAccount() {
+    function verifiedUser() {
       return signedIn()
+        && request.auth.token.email_verified == true;
+    }
+
+    function ownerAccount() {
+      return verifiedUser()
         && get(
           /databases/$(database)/documents/users/$(request.auth.uid)
         ).data.accountType == "Owner";
@@ -177,7 +194,7 @@ service cloud.firestore {
       // Permite ao proprietário ler seus anúncios
       // e aos usuários autenticados ler anúncios ativos.
 
-      allow read: if signedIn()
+      allow read: if verifiedUser()
         && (
           resource.data.ownerId == request.auth.uid
           || resource.data.status == "ACTIVE"

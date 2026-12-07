@@ -85,11 +85,9 @@ class SessionViewModel : ViewModel() {
                 is SessionState.Public,
                 is SessionState.Invalid -> {
                     /*
-                     * O cadastro autentica o usuário antes de gravar o perfil
-                     * e depois executa signOut().
-                     *
-                     * Enquanto o fluxo público está aberto, o login explícito
-                     * é quem solicita verifySession() após autenticar.
+                     * O cadastro autentica antes de gravar o perfil.
+                     * A conclusão do cadastro ou o login explícito
+                     * solicita a verificação da sessão.
                      */
                 }
 
@@ -194,6 +192,9 @@ class SessionViewModel : ViewModel() {
     }
 
     fun verifySession() {
+        if (state is SessionState.EmailVerificationRequired && sendingVerification) return
+
+        val wasPending = state is SessionState.EmailVerificationRequired
         val attempt = ++attemptVersion
         val user = auth.currentUser
 
@@ -240,6 +241,9 @@ class SessionViewModel : ViewModel() {
                     ?: return@addOnSuccessListener
 
                 if (!refreshed.isEmailVerified) {
+                    if (wasPending) {
+                        verificationMessage = "E-mail ainda não confirmado. Confira o link recebido."
+                    }
                     loadPendingVerification(attempt, uid)
                     return@addOnSuccessListener
                 }

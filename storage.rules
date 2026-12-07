@@ -8,8 +8,13 @@ service firebase.storage {
       return request.auth != null;
     }
 
-    function ownerAccount(ownerId) {
+    function verifiedUser() {
       return signedIn()
+        && request.auth.token.email_verified == true;
+    }
+
+    function ownerAccount(ownerId) {
+      return verifiedUser()
         && request.auth.uid == ownerId
         && firestore.get(
           /databases/(default)/documents/users/$(ownerId)
@@ -54,7 +59,7 @@ service firebase.storage {
 
     match /listing-images/{ownerId}/{listingId}/{imageId} {
 
-      allow get: if signedIn()
+      allow get: if verifiedUser()
         && listingExists(listingId)
         && listingData(listingId).ownerId == ownerId
         && (

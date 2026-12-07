@@ -43,7 +43,11 @@ import com.google.firebase.firestore.FirebaseFirestore
 private const val TENANT_ACCOUNT_TYPE = "Tenant"
 
 @Composable
-fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifier = Modifier) {
+fun TenantFillPersonalDataScreen(
+    navController: NavController,
+    modifier: Modifier = Modifier,
+    onRegistered: (String) -> Unit = {}
+) {
 
     val form = rememberTenantFormState()
     val address = rememberTenantAddressController(form)
@@ -173,20 +177,20 @@ fun TenantFillPersonalDataScreen( navController: NavController, modifier: Modifi
                                             isCreatingAccount = false
                                             showCreateAccountDialog = false
 
-                                            // A senha fica exclusivamente no Firebase Authentication.
-                                            auth.signOut()
-
-                                            navController.navigate(Screens.LOGIN_SCREEN) {
-                                                popUpTo(Screens.CHOOSE_ACCOUNT_TYPE_SCREEN) {
-                                                    inclusive = true
-                                                }
-                                            }
+                                            // Mantém a sessão para verificar o e-mail.
+                                            onRegistered(userId)
                                         }
                                         .addOnFailureListener {
                                             isCreatingAccount = false
+                                            showCreateAccountDialog = false
+
+                                            auth.signOut()
 
                                             authErrorMessage =
-                                                "A conta foi criada, mas não foi possível salvar o perfil. Tente entrar novamente."
+                                                "A conta foi criada, mas não foi possível " +
+                                                "salvar o perfil. Tente entrar novamente. " +
+                                                "Se o perfil não existir, aguarde a limpeza " +
+                                                "do cadastro e tente novamente."
                                         }
                                 } else {
                                     isCreatingAccount = false

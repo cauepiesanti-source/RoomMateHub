@@ -40,6 +40,9 @@ internal class OwnerCreateViewModel : ViewModel() {
     var completed by mutableStateOf(false)
         private set
 
+    val completedUid: String?
+        get() = if (completed) createdUid else null
+
     fun clearMessage() {
         message = null
     }
@@ -141,7 +144,7 @@ internal class OwnerCreateViewModel : ViewModel() {
                     "A sessão mudou durante o cadastro."
                 }
 
-                auth.signOut()
+                // Mantém a sessão para a confirmação do e-mail.
                 form.clear()
                 completed = true
             } catch (error: CancellationException) {

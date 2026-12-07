@@ -21,7 +21,8 @@ import com.example.roommatehub.utils.components.AccountCreationConfirmationDialo
 @Composable
 fun OwnerFillPersonalDataScreen(
     navController: NavController,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onRegistered: (String) -> Unit
 ) {
     val creation: OwnerCreateViewModel = viewModel()
     val focus = LocalFocusManager.current
@@ -54,14 +55,7 @@ fun OwnerFillPersonalDataScreen(
     BackHandler(onBack = requestLeave)
 
     LaunchedEffect(creation.completed) {
-        if (creation.completed) {
-            navController.navigate(Screens.LOGIN_SCREEN) {
-                popUpTo(Screens.CHOOSE_ACCOUNT_TYPE_SCREEN) {
-                    inclusive = true
-                }
-                launchSingleTop = true
-            }
-        }
+        creation.completedUid?.let(onRegistered)
     }
 
     Column(modifier.fillMaxSize()) {
