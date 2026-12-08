@@ -21,6 +21,13 @@ fun OwnerConfirmationScreen(vm: RequestsViewModel) {
     var pending by remember { mutableStateOf(true) }
     var confirm by remember { mutableStateOf<Pair<InterestRow, Boolean>?>(null) }
     val now = requestClock()
+    val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(vm, lifecycle) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000)
+            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) vm.refresh()
+        }
+    }
     confirm?.let { (row, approve) ->
         AlertDialog(onDismissRequest = { confirm = null },
             title = { Text(if (approve) "Aprovar solicitação?" else "Rejeitar solicitação?") },
@@ -64,7 +71,7 @@ fun OwnerConfirmationScreen(vm: RequestsViewModel) {
                         }
                     }
                 }
-                val rows = groups[selected].orEmpty().filter { (it.status == InterestState.PENDING) == pending }
+                val rows = selected?.let { groups[it] }.orEmpty().filter { (it.status == InterestState.PENDING) == pending }
                     .let { if (pending) it.sortedBy { row -> row.createdAt } else it.sortedByDescending { row -> row.decidedAt } }
                 if (rows.isEmpty()) item { Text(if (pending) "Nenhuma pendência para este anúncio." else "Nenhuma decisão no histórico.") }
                 items(rows, key = { it.requestId + it.generationId }) { row ->

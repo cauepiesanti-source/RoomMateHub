@@ -85,7 +85,8 @@ fun OwnerMainScreen(
     val showAlertDialog = remember {mutableStateOf(false)}
     val requestsVm: RequestsViewModel = viewModel(key = "owner-requests-$ownerId", factory = RequestsViewModel.factory(ownerId, true))
     val requestState by requestsVm.state.collectAsStateWithLifecycle()
-    val pendingCount = (requestState as? RequestsState.Ready)?.rows?.count { it.status == com.example.roommatehub.repository.InterestState.PENDING && it.serverDeadlineElapsed > android.os.SystemClock.elapsedRealtime() }
+    val requestNow = requestClock()
+    val pendingCount = (requestState as? RequestsState.Ready)?.rows?.count { it.status == com.example.roommatehub.repository.InterestState.PENDING && it.serverDeadlineElapsed > requestNow }
     LaunchedEffect(ownerId, drawerState.isOpen, currSubScreen.value) {
         if (drawerState.isOpen || currSubScreen.value == 1) requestsVm.refresh()
     }

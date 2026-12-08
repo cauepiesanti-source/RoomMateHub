@@ -282,20 +282,14 @@ class ListingRepository(
                         paths = marked.paths,
                         removeImages = { paths -> cleanup(ownerId, paths) },
                         removeDocument = {
-                            // A second device can finish the same deletion.
-                            // Never delete an ACTIVE or different document here.
-                            firestore.runTransaction { transaction ->
-                                checkUid(ownerId)
-                                val snapshot = transaction.get(reference)
-                                if (snapshot.exists()) {
-                                    val current = Listing.fromDocument(snapshot)
-                                    check(current.ownerId == ownerId)
-                                    check(current.status == ListingStatus.DELETING)
-                                    check(current.imagePaths == marked.paths)
-                                    transaction.delete(reference)
-                                }
-                                Unit
-                            }.await()
+                            // Server purges every associated request/rejection
+                            // before removing the already hidden listing.
+                            checkUid(ownerId)
+                            val response = com.google.firebase.functions.FirebaseFunctions
+                                .getInstance("us-central1")
+                                .getHttpsCallable("finalizeListingDeletion")
+                                .call(mapOf("listingId" to listingId)).await().data as? Map<*, *>
+                            check(response?.get("ok") == true)
                         }
                     )
                 }

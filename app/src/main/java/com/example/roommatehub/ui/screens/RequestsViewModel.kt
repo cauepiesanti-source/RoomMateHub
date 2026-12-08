@@ -41,7 +41,6 @@ class RequestsViewModel(
     }
 
     private suspend fun reload() {
-        _state.value = RequestsState.Loading
         try {
             _state.value = RequestsState.Ready(repository.list(uid, owner))
         } catch (e: CancellationException) { throw e }

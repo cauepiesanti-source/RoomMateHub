@@ -59,6 +59,12 @@ fun TenantRequestsScreen(uid: String) {
         vm.refresh()
         onDispose { lifecycle.removeObserver(observer) }
     }
+    LaunchedEffect(vm, lifecycle) {
+        while (true) {
+            delay(60_000)
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) vm.refresh()
+        }
+    }
     confirm?.let { row ->
         AlertDialog(onDismissRequest = { confirm = null },
             title = { Text("Cancelar solicitação?") },
@@ -128,13 +134,24 @@ private fun ContactPanel(row: InterestRow, now: Long, vm: RequestsViewModel) {
         if (!started || requested == 0) { loading = false; return@LaunchedEffect }
         contact = null
         message = null
-        loading = true
-        try {
-            val result = vm.contact(row)
-            if (started && result.deadlineElapsed > SystemClock.elapsedRealtime()) contact = result
-        } catch (e: CancellationException) { throw e }
-        catch (_: Exception) { message = "Contato indisponível. Atualize a solicitação." }
-        finally { loading = false }
+        while (started && SystemClock.elapsedRealtime() < (row.contactDeadlineElapsed ?: 0)) {
+            loading = true
+            try {
+                val result = vm.contact(row)
+                if (!started || result.deadlineElapsed <= SystemClock.elapsedRealtime()) {
+                    contact = null
+                    break
+                }
+                contact = result
+                message = null
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) {
+                contact = null
+                message = "Contato indisponível. Atualize a solicitação."
+                break
+            } finally { loading = false }
+            delay(30_000)
+        }
     }
     val seconds = ((deadline - now).coerceAtLeast(0) / 1000)
     LaunchedEffect(seconds == 0L) { if (seconds == 0L) { contact = null; requested = 0 } }

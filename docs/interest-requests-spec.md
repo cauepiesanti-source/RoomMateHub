@@ -48,3 +48,14 @@ Expiração lógica via horário do servidor; limpeza convencional por Cloud Sch
 5. Integrar exclusão de anúncio e limpeza de prazos por Scheduler (sem TTL); garantir invisibilidade lógica imediata e limpeza física recuperável.
 6. E-mail aprovado via outbox e provedor com franquia gratuita; sem contato no e-mail, idempotência e retry.
 7. Validação integrada de segurança, concorrência e privacidade.
+
+## Incrementos 2–4 agrupados para deploy único
+
+- listTenantInterests / listOwnerInterests: páginas de 50, filtro de expiração no servidor e anúncio ACTIVE. Índices compostos necessários: tenantId ASC + expiresAt ASC; ownerId ASC + expiresAt ASC (ordem implícita __name__ ASC). Cliente agrega páginas até limite explícito de segurança de 10 mil registros; não trunca silenciosamente.
+- cancelInterest / decideInterest: transação, geração atual, titularidade, validade PENDING e anúncio ACTIVE. REJECTED grava marcador permanente atomicamente.
+- getOwnerContact: consulta individual de contato atual, somente Tenant aprovado e dentro do prazo; e-mail atual do Auth (requer firebaseauth.users.get), telefone atual do perfil. Sem persistência no cliente; prazo conservador baseado em elapsedRealtime, reconsulta a cada 30s enquanto aberto. Contato já visto pode ser copiado pelo usuário; revogação imediata no servidor para novas consultas, UI atualiza periodicamente.
+- finalizeListingDeletion: chamado pelo Android depois de remover fotos. Apaga solicitações e rejeições de anúncio DELETING antes de remover documento. Codex deve negar exclusão direta de DELETING pelo cliente, preservando exclusão de CREATING. O fluxo antigo de Android não finaliza exclusões após esta regra; atualizar app de teste junto com deploy.
+- cleanupExpiredInterests: função agendada privada a cada 60 minutos, sem TTL. Exclui até 500 solicitações expiradas por execução, revalida geração e prazo em transação; também tenta limpar solicitações/rejeições de até 20 anúncios DELETING. Não apaga o documento do anúncio nem fotos no agendamento. Marcadores de rejeição de anúncios ativos permanecem. A remoção física de documentos pode atrasar se houver backlog ou falha; acesso lógico expira no prazo.
+- Solicitações são atualizadas ao entrar, manualmente e a cada minuto na tela ativa. Contadores no menu Owner e seletor; seletor apresenta anúncios que possuem solicitações vigentes. Sem armazenamento persistente de contato/perfil compartilhado; e-mail ainda pendente.
+- IAM: papel atual do serviço precisa de datastore.entities.list e datastore.entities.delete, e acesso limitado de leitura do Firebase Auth para consulta de e-mail atual. Preferir identidade dedicada para limpeza privada, se possível. Não ampliar para papéis Owner/Editor.
+- Preservar a função cleanup-unverified-accounts e sua agenda. Apenas uma nova tarefa de Scheduler, invocação autenticada IAM. Regras das coleções novas continuam negando acesso direto.
