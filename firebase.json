@@ -1,4 +1,8 @@
 {
+  "functions": [{
+    "source": "functions/interest-requests",
+    "codebase": "interest-requests"
+  }],
   "firestore": {
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"

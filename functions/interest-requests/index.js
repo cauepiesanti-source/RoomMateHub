@@ -10,7 +10,8 @@ initializeApp();
 const db = getFirestore();
 const requests = db.collection("interestRequests");
 const rejections = db.collection("interestRejections");
-const options = { region: "us-central1", minInstances: 0, maxInstances: 3, memory: "256MiB" };
+const options = { region: "us-central1", minInstances: 0, maxInstances: 3, memory: "256MiB",
+    serviceAccount: "roommatehub-interests@roommatehub-74f2f.iam.gserviceaccount.com", invoker: "public" };
 
 function verifiedUid(call) {
     if (!call.auth) throw new HttpsError("unauthenticated", "Autenticação necessária.");

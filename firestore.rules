@@ -7,6 +7,7 @@ service cloud.firestore {
     match /users/{userId} {
       // Criação e leitura do próprio perfil são necessárias no cadastro.
       allow create: if signedIn()
+        && request.resource.data.accountType in ["Owner", "Tenant"]
         && request.auth.uid == userId
         && !exists(
           /databases/$(database)/documents/pendingAccountCleanup/$(userId)
@@ -15,8 +16,19 @@ service cloud.firestore {
       allow get: if signedIn()
         && request.auth.uid == userId;
 
-      allow update, delete: if verifiedUser()
-        && request.auth.uid == userId;
+      allow update: if verifiedUser()
+        && request.auth.uid == userId
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["accountType"]);
+      // Profile deletion is administrative: prevent delete/recreate role changes.
+      allow delete: if false;
+    }
+
+    match /interestRequests/{id} {
+      allow read, write: if false;
+    }
+
+    match /interestRejections/{id} {
+      allow read, write: if false;
     }
 
     // Exclusivo do Admin SDK; nunca acessível ao cliente.
