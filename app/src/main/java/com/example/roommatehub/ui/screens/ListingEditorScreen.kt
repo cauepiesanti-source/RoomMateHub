@@ -17,6 +17,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.roommatehub.repository.ListingSavePhase
+import com.example.roommatehub.repository.ListingSaveProgress
 import com.example.roommatehub.ui.forms.listing.listingForm
 import com.example.roommatehub.ui.forms.listing.rememberListingAddressController
 import com.example.roommatehub.utils.MAX_IMAGES
@@ -85,6 +87,10 @@ internal fun ListingEditorScreen(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Voltar"
             )
+        }
+
+        if (vm.saving) {
+            ListingSaveProgressPanel(vm.saveProgress)
         }
 
         when {
@@ -248,9 +254,6 @@ internal fun ListingEditorScreen(
                         }
                     }
 
-                    if (vm.saving) {
-                        item { CircularProgressIndicator() }
-                    }
                 }
             }
         }
@@ -289,5 +292,52 @@ internal fun ListingEditorScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun ListingSaveProgressPanel(progress: ListingSaveProgress?) {
+    val completed = progress?.completedImages ?: 0
+    val total = progress?.totalImages ?: 0
+    val current = (completed + 1).coerceAtMost(total)
+    val label = when (progress?.phase) {
+        ListingSavePhase.VALIDATING -> "Validando e preparando anúncio..."
+        ListingSavePhase.COMPRESSING -> "Comprimindo foto $current de $total..."
+        ListingSavePhase.UPLOADING -> if (completed == total) {
+            "Fotos enviadas."
+        } else {
+            "Enviando foto $current de $total..."
+        }
+        ListingSavePhase.FINALIZING -> "Finalizando anúncio..."
+        ListingSavePhase.RECOVERING -> "Verificando o resultado do salvamento..."
+        null -> "Processando..."
+    }
+    val imagePhase = progress?.phase == ListingSavePhase.COMPRESSING ||
+            progress?.phase == ListingSavePhase.UPLOADING
+
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier.fillMaxWidth().padding(16.dp)
+    ) {
+        Column(
+            Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(label, style = MaterialTheme.typography.bodyMedium)
+            if (imagePhase && total > 0) {
+                LinearProgressIndicator(
+                    progress = { completed.toFloat() / total.toFloat() },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            } else {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+            if (total > 0) {
+                Text(
+                    "$completed de $total fotos novas enviadas",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
     }
 }

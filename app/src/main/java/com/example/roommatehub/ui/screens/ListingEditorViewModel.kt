@@ -33,6 +33,9 @@ class ListingEditorViewModel(
     var saving by mutableStateOf(false)
         private set
 
+    var saveProgress by mutableStateOf<ListingSaveProgress?>(null)
+        private set
+
     var loadError by mutableStateOf<String?>(null)
         private set
 
@@ -178,10 +181,14 @@ class ListingEditorViewModel(
 
         viewModelScope.launch {
             saving = true
+            saveProgress = null
             message = null
             try {
-                applyResult(repository.save(attempt))
+                applyResult(repository.save(attempt) { progress ->
+                    saveProgress = progress
+                })
             } finally {
+                saveProgress = null
                 saving = false
             }
         }

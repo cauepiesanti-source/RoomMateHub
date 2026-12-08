@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.util.LruCache
 import com.example.roommatehub.data.*
 import com.example.roommatehub.utils.MAX_IMAGES
+import com.example.roommatehub.utils.ImageCompressor
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -24,6 +25,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import android.util.Log
 
 const val MAX_LISTING_IMAGE_BYTES = 5 * 1024 * 1024
@@ -59,6 +61,21 @@ sealed interface ListingSaveResult {
         val attempt: ListingSaveAttempt
     ) : ListingSaveResult
 }
+
+enum class ListingSavePhase {
+    VALIDATING, COMPRESSING, UPLOADING, FINALIZING, RECOVERING
+}
+
+data class ListingSaveProgress(
+    val phase: ListingSavePhase,
+    val completedImages: Int,
+    val totalImages: Int
+)
+
+private class ListingImagePreparationException(
+    val imageNumber: Int,
+    cause: Exception
+) : Exception("Não foi possível preparar a foto $imageNumber.", cause)
 
 data class ListingFeedSnapshot(
     val listings: List<Listing>,
@@ -228,7 +245,7 @@ class ListingRepository(
                     require(image.extension == expectedExtension)
 
                     val path = "listing-images/$ownerId/$listingId/" +
-                            "${UUID.randomUUID()}.$expectedExtension"
+                            "${UUID.randomUUID()}.webp"
 
                     uploads += ListingUpload(image, path)
                     path
@@ -248,8 +265,17 @@ class ListingRepository(
     }
 
     suspend fun save(
-        attempt: ListingSaveAttempt
+        attempt: ListingSaveAttempt,
+        onProgress: (ListingSaveProgress) -> Unit = {}
     ): ListingSaveResult = withContext(NonCancellable) {
+        val totalImages = attempt.uploads.size
+        var completedImages = 0
+
+        fun report(phase: ListingSavePhase) {
+            onProgress(ListingSaveProgress(phase, completedImages, totalImages))
+        }
+
+        report(ListingSavePhase.VALIDATING)
         try {
             requireOwner(attempt.ownerId)
         } catch (_: Exception) {
@@ -295,21 +321,46 @@ class ListingRepository(
                     "Lendo imagem ${index + 1}/${attempt.uploads.size}"
                 )
 
-                val bytes = readLocalImage(upload.image)
+                report(ListingSavePhase.COMPRESSING)
+
+                val bytes = try {
+                    val source = readLocalImage(upload.image)
+                    val started = android.os.SystemClock.elapsedRealtime()
+                    val compressed = withContext(Dispatchers.Default) {
+                        ImageCompressor.compress(source, upload.image.mimeType)
+                    }
+                    Log.d(
+                        "ListingRepository",
+                        "Imagem ${index + 1} comprimida: ${source.size} -> " +
+                                "${compressed.size} bytes em " +
+                                "${android.os.SystemClock.elapsedRealtime() - started} ms"
+                    )
+                    compressed
+                } catch (exception: CancellationException) {
+                    throw exception
+                } catch (exception: Exception) {
+                    throw ListingImagePreparationException(index + 1, exception)
+                }
+
+                checkUid(attempt.ownerId)
+                report(ListingSavePhase.UPLOADING)
 
                 Log.d(
                     "ListingRepository",
                     "Enviando imagem ${index + 1}: " +
-                            "${bytes.size} bytes, ${upload.image.mimeType}"
+                            "${bytes.size} bytes, ${ImageCompressor.OUTPUT_MIME_TYPE}"
                 )
 
                 val metadata = StorageMetadata.Builder()
-                    .setContentType(upload.image.mimeType)
+                    .setContentType(ImageCompressor.OUTPUT_MIME_TYPE)
                     .build()
 
                 storage.reference.child(upload.storagePath)
                     .putBytes(bytes, metadata)
                     .await()
+
+                completedImages++
+                report(ListingSavePhase.UPLOADING)
 
                 Log.d(
                     "ListingRepository",
@@ -317,6 +368,7 @@ class ListingRepository(
                 )
             }
 
+            report(ListingSavePhase.FINALIZING)
             Log.d(
                 "ListingRepository",
                 "Uploads concluídos. Finalizando anúncio no Firestore."
@@ -376,7 +428,19 @@ class ListingRepository(
                 "Falha ao salvar anúncio",
                 exception
             )
-            reconcile(attempt)
+            report(ListingSavePhase.RECOVERING)
+            val result = reconcile(attempt)
+            if (exception is ListingImagePreparationException &&
+                result is ListingSaveResult.Failed
+            ) {
+                result.copy(
+                    message = "Não foi possível processar a foto ${exception.imageNumber}. " +
+                            "Confira o formato e o limite de 5 MiB do arquivo original. " +
+                            "O rascunho foi mantido."
+                )
+            } else {
+                result
+            }
         }
     }
 
