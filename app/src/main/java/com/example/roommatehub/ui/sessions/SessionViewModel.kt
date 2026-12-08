@@ -240,6 +240,12 @@ class SessionViewModel : ViewModel() {
                 val refreshed = auth.currentUser
                     ?: return@addOnSuccessListener
 
+                android.util.Log.d(
+                    "EmailVerification",
+                    "Email: ${refreshed.email} | " +
+                            "Verificado: ${refreshed.isEmailVerified}"
+                )
+
                 if (!refreshed.isEmailVerified) {
                     if (wasPending) {
                         verificationMessage = "E-mail ainda não confirmado. Confira o link recebido."
