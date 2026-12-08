@@ -9,9 +9,14 @@ import com.example.roommatehub.data.Listing
 import com.example.roommatehub.data.ListingStatus
 import com.example.roommatehub.repository.ListingDeletionResult
 import com.example.roommatehub.repository.ListingRepository
+import com.example.roommatehub.repository.InterestRepository
+import com.example.roommatehub.repository.InterestState
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,13 +39,78 @@ sealed interface ListingsFeedState {
 class ListingsFeedViewModel(
     private val viewerId: String,
     private val ownOnly: Boolean,
-    private val repository: ListingRepository
+    private val repository: ListingRepository,
+    private val interests: InterestRepository? = null
 ) : ViewModel() {
     private val attempts = MutableStateFlow(0)
     private val _deletingId = MutableStateFlow<String?>(null)
     val deletingId: kotlinx.coroutines.flow.StateFlow<String?> = _deletingId
     private val _deletionMessage = MutableStateFlow<String?>(null)
     val deletionMessage: kotlinx.coroutines.flow.StateFlow<String?> = _deletionMessage
+
+    private val interestLock = Mutex()
+    private val _interestStates = MutableStateFlow<Map<String, InterestState>>(emptyMap())
+    val interestStates: kotlinx.coroutines.flow.StateFlow<Map<String, InterestState>> = _interestStates
+    private val _interestBusy = MutableStateFlow<String?>(null)
+    val interestBusy: kotlinx.coroutines.flow.StateFlow<String?> = _interestBusy
+    private val _interestLoading = MutableStateFlow(false)
+    val interestLoading: kotlinx.coroutines.flow.StateFlow<Boolean> = _interestLoading
+    private val _interestMessage = MutableStateFlow<String?>(null)
+    val interestMessage: kotlinx.coroutines.flow.StateFlow<String?> = _interestMessage
+
+    fun refreshInterests(listingIds: List<String>) {
+        val service = interests ?: return
+        viewModelScope.launch {
+            interestLock.withLock {
+                _interestLoading.value = true
+                _interestStates.value = emptyMap()
+                try {
+                    _interestStates.value = service.states(viewerId, listingIds)
+                    _interestMessage.value = null
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    Log.w("InterestRequests", "Falha ao consultar solicitações", error)
+                    _interestMessage.value = "Não foi possível consultar suas solicitações. Tente atualizar."
+                } finally {
+                    _interestLoading.value = false
+                }
+            }
+        }
+    }
+
+    fun manifestInterest(listing: Listing) {
+        val service = interests ?: return
+        if (ownOnly || listing.status != ListingStatus.ACTIVE ||
+            _interestStates.value[listing.id] != InterestState.AVAILABLE ||
+            _interestLoading.value
+        ) return
+        if (!_interestBusy.compareAndSet(null, listing.id)) return
+        viewModelScope.launch {
+            try {
+                interestLock.withLock {
+                    if (_interestStates.value[listing.id] != InterestState.AVAILABLE) return@withLock
+                    _interestMessage.value = null
+                    try {
+                        val result = service.manifest(viewerId, listing.id)
+                        _interestStates.value = _interestStates.value + (listing.id to result)
+                        _interestMessage.value = if (result == InterestState.PENDING)
+                            "Interesse manifestado." else "Já existe uma decisão para este anúncio."
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        Log.w("InterestRequests", "Resultado da manifestação não confirmado", error)
+                        // An ambiguous network result must not enable a second attempt
+                        // until the current server state has been checked.
+                        _interestStates.value = _interestStates.value - listing.id
+                        _interestMessage.value = "Não foi possível confirmar a solicitação. Atualize antes de tentar novamente."
+                    }
+                }
+            } finally {
+                _interestBusy.value = null
+            }
+        }
+    }
 
     val state = attempts.flatMapLatest {
         val feed: Flow<ListingsFeedState> =
@@ -113,7 +183,8 @@ class ListingsFeedViewModel(
                     return ListingsFeedViewModel(
                         viewerId,
                         ownOnly,
-                        ListingRepository(appContext.contentResolver)
+                        ListingRepository(appContext.contentResolver),
+                        if (ownOnly) null else InterestRepository()
                     ) as T
                 }
             }

@@ -28,6 +28,7 @@ import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.example.roommatehub.data.Listing
 import com.example.roommatehub.data.ListingStatus
+import com.example.roommatehub.repository.InterestState
 import com.example.roommatehub.utils.components.InfoItem
 import com.example.roommatehub.utils.components.PagerIndicator
 import kotlinx.coroutines.CancellationException
@@ -55,6 +56,46 @@ fun ListingsFeedScreen(
     val deletingId by vm.deletingId.collectAsStateWithLifecycle()
     val deletionMessage by vm.deletionMessage.collectAsStateWithLifecycle()
     var confirmDelete by remember(viewerId, ownOnly) { mutableStateOf<Listing?>(null) }
+    val interestStates by vm.interestStates.collectAsStateWithLifecycle()
+    val interestBusy by vm.interestBusy.collectAsStateWithLifecycle()
+    val interestLoading by vm.interestLoading.collectAsStateWithLifecycle()
+    val interestMessage by vm.interestMessage.collectAsStateWithLifecycle()
+    val listingIds = (state as? ListingsFeedState.Ready)?.listings
+        ?.map { it.id }?.distinct()?.sorted().orEmpty()
+    var confirmInterest by remember(viewerId, ownOnly) { mutableStateOf<Listing?>(null) }
+
+    LaunchedEffect(vm, listingIds) {
+        if (!ownOnly && listingIds.isNotEmpty()) vm.refreshInterests(listingIds)
+    }
+
+    confirmInterest?.let { listing ->
+        AlertDialog(
+            onDismissRequest = { confirmInterest = null },
+            title = { Text("Manifestar interesse?") },
+            text = {
+                Text(
+                    "O proprietário poderá consultar seus dados atualizados de perfil: " +
+                        "nome, idade, profissão, escolaridade, cidade e estado, descrição, " +
+                        "animais, tabagismo, veículo, nacionalidade, sexo, estado civil e filhos. " +
+                        "CPF, RG, telefone, data de nascimento completa e CEP não serão compartilhados. " +
+                        "A solicitação pendente expira em 7 dias."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = interestBusy == null && !interestLoading &&
+                            interestStates[listing.id] == InterestState.AVAILABLE,
+                    onClick = {
+                        confirmInterest = null
+                        vm.manifestInterest(listing)
+                    }
+                ) { Text("Confirmar interesse") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmInterest = null }) { Text("Cancelar") }
+            }
+        )
+    }
 
     confirmDelete?.let { listing ->
         AlertDialog(
@@ -122,6 +163,22 @@ fun ListingsFeedScreen(
                 }
             }
         }
+        if (!ownOnly && listingIds.isNotEmpty()) {
+            item {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    interestMessage?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (interestLoading) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                    TextButton(
+                        enabled = !interestLoading && interestBusy == null,
+                        onClick = { vm.refreshInterests(listingIds) }
+                    ) { Text("Atualizar solicitações") }
+                }
+            }
+        }
         when (val current = state) {
             ListingsFeedState.Loading -> item {
                 Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
@@ -180,6 +237,19 @@ fun ListingsFeedScreen(
                             onDelete = if (isOwner) {
                                 { confirmDelete = listing }
                             } else null,
+                            interestLabel = if (!ownOnly) {
+                                when {
+                                    interestBusy == listing.id -> "Enviando interesse..."
+                                    interestLoading -> "Consultando interesse..."
+                                    else -> interestStates[listing.id]?.label ?: "Status indisponível"
+                                }
+                            } else null,
+                            onInterest = if (!ownOnly && !current.fromCache &&
+                                !interestLoading && interestBusy == null &&
+                                interestStates[listing.id] == InterestState.AVAILABLE
+                            ) {
+                                { confirmInterest = listing }
+                            } else null,
                             loadImage = vm::loadImage
                         )
                     }
@@ -199,6 +269,8 @@ private fun ListingFeedCard(
     actionsEnabled: Boolean,
     onEdit: (() -> Unit)?,
     onDelete: (() -> Unit)?,
+    interestLabel: String?,
+    onInterest: (() -> Unit)?,
     loadImage: suspend (Listing, String) -> ByteArray
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -280,6 +352,13 @@ private fun ListingFeedCard(
                     Text("Descrição", style = MaterialTheme.typography.titleSmall)
                     Text(input.description)
                 }
+            }
+            if (interestLabel != null) {
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = onInterest != null,
+                    onClick = { onInterest?.invoke() }
+                ) { Text(interestLabel) }
             }
             TextButton(
                 onClick = { expanded = !expanded },

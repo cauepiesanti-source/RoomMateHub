@@ -1,0 +1,50 @@
+# RoomMateHub — solicitações de interesse
+
+## Regras aprovadas
+
+1. Pendentes expiram em 7 dias após criação.
+2. Contato disponível por 24 horas a partir da aprovação.
+3. Histórico por 7 dias a partir da decisão.
+4. Rejeição impede nova manifestação para o mesmo anúncio permanentemente.
+5. Após aprovação, nova manifestação só após 7 dias.
+6. Tenant pode cancelar apenas pendentes.
+7. Não há limite de aprovações por anúncio.
+8. Decisões são definitivas.
+9. Exclusão do anúncio elimina todas as pendentes.
+10. Exclusão do anúncio elimina todas as decididas e revoga contatos.
+11. Owner consulta perfil atualizado do Tenant.
+12. Tenant consulta contato atualizado do Owner enquanto autorizado.
+13. Confirmar interesse e informar quais dados serão compartilhados.
+14. Confirmar aprovação/rejeição.
+15. Pendentes ordenadas da mais antiga para a mais recente.
+16. E-mail somente após aprovação (sem incluir contato).
+
+Dados autorizados: nome e sobrenome, idade (calculada no servidor, sem nascimento completo), profissão, escolaridade, cidade/estado, descrição, animais, fumante, veículo, nacionalidade, sexo, estado civil e filhos. Não compartilhar CPF, RG, telefone do Tenant, e-mail do Tenant, nascimento completo ou CEP. Nenhum filtro/ranking automatizado por características pessoais. Antes da produção, revisar necessidade e conformidade LGPD dos campos pessoais e regras antidiscriminação. O consentimento da interface não substitui essa avaliação.
+
+Interface: contagem de pendentes no menu Owner e no seletor de anúncios, cronômetro de acesso ao contato, sem push ou atalhos externos.
+
+## Modelo / segurança
+
+interestRequests/{pairId}: hash SHA-256 de JSON [tenantId, listingId], um registro corrente por par; generationId UUID renovado a cada manifestação; ownerId vindo de listings, consentVersion=1, status, createdAt, expiresAt; decisão futura acrescenta decidedAt e contactExpiresAt. Todas as operações privilegiadas via callable functions; nenhuma leitura/escrita direta do cliente nas novas coleções. Não armazenar cópia de perfil/contato. O backend futuro verifica estado ACTIVE, titularidade, participação, geração e prazo em cada operação. Retornar somente projeções permitidas. Não expor users a outros usuários.
+
+interestRejections/{pairId}: marcador mínimo permanente tenantId/listingId (sem perfil, contato ou histórico de decisão). Criado atomicamente com REJECTED; não expira enquanto existir o anúncio; excluir quando anúncio for excluído. Necessário para conciliar rejeição definitiva com histórico de 7 dias. Futuro processo de exclusão de conta deve limpar registros vinculados à conta.
+
+Expiração lógica via horário do servidor; limpeza convencional por Cloud Scheduler/Cloud Run, não TTL. Após expiração de PENDING ou cancelamento, assumir nova manifestação permitida se anúncio ativo e sem rejeição. Após APPROVED, bloquear até expiresAt; REJECTED mantém bloqueio mesmo após limpeza. Limpeza futura deve reler generationId e expiresAt em transação para não apagar manifestação renovada. Exclusão futura deve bloquear acesso assim que DELETING e remover solicitações, marcadores e notificações vinculadas com operação idempotente antes de concluir a exclusão. Enquanto essa integração não estiver pronta, testar este incremento somente com anúncios de teste mantidos ativos; não habilitar o recurso em produção.
+
+## Commit 1
+
+- Cloud Functions callable v2: manifestInterest, getInterestStates; região us-central1, minInstances=0, maxInstances=3, 256 MiB; Node 22.
+- SDK Android firebase-functions via BoM existente. Botão e diálogo; refresh ao entrar no feed/quando IDs mudam, atualização manual, falha desabilita botão até confirmar estado. Não há aprovação, cancelamento, histórico, e-mail ou limpeza física neste incremento.
+- Criação transacional, idempotente para uma solicitação vigente, baseada em hora do servidor; retorno somente estado próprio.
+- Não alterar firestore.rules, storage.rules, firebase.json, índices, Cloud Run/Scheduler existentes neste commit: configuração e deploy delegados ao Codex.
+- Antes de publicar, Codex deve verificar que accountType não pode ser alterado pelo cliente após cadastro (as regras atuais permitem update amplo no próprio perfil). Preservar criação legítima e edição de campos existentes. Negar acesso direto a interestRequests e interestRejections; o Admin SDK não depende dessas regras. Não habilitar App Check obrigatório sem configurar cliente/emuladores; avaliar antes de produção.
+- Emuladores: testar anônimo, não verificado, Owner, Tenant de outro UID, anúncio indisponível, tentativa de forjar UID, payload inválido, duas manifestações concorrentes, repetição após timeout, estado expirado, rejeição permanente simulada e bloqueio de acesso direto. Rodar node --test e gradlew testDebugUnitTest; Android real após deploy.
+
+## Próximos incrementos
+
+2. Solicitações Tenant, cancelamento e histórico.
+3. Confirmações Owner, perfil atualizado com projeção e contadores; decisão transacional e marcador de rejeição.
+4. Contato atualizado por 24h, endpoint sem cache persistente e cronômetro.
+5. Integrar exclusão de anúncio e limpeza de prazos por Scheduler (sem TTL); garantir invisibilidade lógica imediata e limpeza física recuperável.
+6. E-mail aprovado via outbox e provedor com franquia gratuita; sem contato no e-mail, idempotência e retry.
+7. Validação integrada de segurança, concorrência e privacidade.
