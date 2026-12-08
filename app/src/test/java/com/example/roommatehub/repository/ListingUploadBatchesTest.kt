@@ -61,7 +61,8 @@ class ListingUploadBatchesTest {
             }
         }
 
-        assertSame(expected, result.exceptionOrNull())
+        // Coroutine stack-trace recovery can wrap the original failure.
+        assertTrue(generateSequence(result.exceptionOrNull()) { it.cause }.any { it === expected })
         assertEquals(listOf(1, 2, 3), started.sorted())
         assertEquals(listOf(1, 2, 3), settled.sorted())
         assertEquals(listOf(1, 2), progress)
