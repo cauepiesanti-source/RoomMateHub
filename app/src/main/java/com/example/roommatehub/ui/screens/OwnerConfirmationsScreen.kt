@@ -21,6 +21,23 @@ fun OwnerConfirmationScreen(vm: RequestsViewModel) {
     var pending by remember { mutableStateOf(true) }
     var confirm by remember { mutableStateOf<Pair<InterestRow, Boolean>?>(null) }
     val now = requestClock()
+    val groups = (state as? RequestsState.Ready)?.rows.orEmpty()
+        .filter { it.serverDeadlineElapsed > now }
+        .groupBy { it.listingId }
+        .entries.sortedWith(
+            compareByDescending<Map.Entry<String, List<InterestRow>>> { entry ->
+                entry.value.count { it.status == InterestState.PENDING }
+            }.thenBy { it.value.first().title.lowercase(java.util.Locale.ROOT) }
+                .thenBy { it.key }
+        ).associate { it.key to it.value }
+    val selected = listingId?.takeIf { groups.containsKey(it) } ?: groups.keys.firstOrNull()
+    // Set the initial/default selection after loading, but preserve the user's
+    // choice on subsequent refreshes while that listing remains available.
+    LaunchedEffect(selected, busy, state) {
+        if (!busy && state is RequestsState.Ready && listingId != selected) {
+            listingId = selected
+        }
+    }
     val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(vm, lifecycle) {
         while (true) {
@@ -42,7 +59,12 @@ fun OwnerConfirmationScreen(vm: RequestsViewModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = pending, onClick = { pending = true }, label = { Text("Pendentes") })
                 FilterChip(selected = !pending, onClick = { pending = false }, label = { Text("Histórico") })
-                TextButton(enabled = !busy, onClick = vm::refresh) { Text("Atualizar") }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Últimos 7 dias", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                RequestsRefreshButton(enabled = !busy, onClick = vm::refresh)
             }
             message?.let { Text(it) }
         }
@@ -50,9 +72,6 @@ fun OwnerConfirmationScreen(vm: RequestsViewModel) {
             RequestsState.Loading -> item { CircularProgressIndicator() }
             is RequestsState.Failed -> item { Text(current.message, color = MaterialTheme.colorScheme.error) }
             is RequestsState.Ready -> {
-                val all = current.rows.filter { it.serverDeadlineElapsed > now }
-                val groups = all.groupBy { it.listingId }
-                val selected = listingId?.takeIf { groups.containsKey(it) } ?: groups.keys.firstOrNull()
                 item {
                     Box {
                         OutlinedButton(onClick = { menu = true }, enabled = groups.isNotEmpty()) {

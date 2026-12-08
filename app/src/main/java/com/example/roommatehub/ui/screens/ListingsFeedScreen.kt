@@ -19,6 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +35,9 @@ import com.example.roommatehub.repository.InterestState
 import com.example.roommatehub.utils.components.InfoItem
 import com.example.roommatehub.utils.components.PagerIndicator
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
@@ -59,13 +65,29 @@ fun ListingsFeedScreen(
     val interestStates by vm.interestStates.collectAsStateWithLifecycle()
     val interestBusy by vm.interestBusy.collectAsStateWithLifecycle()
     val interestLoading by vm.interestLoading.collectAsStateWithLifecycle()
-    val interestMessage by vm.interestMessage.collectAsStateWithLifecycle()
-    val listingIds = (state as? ListingsFeedState.Ready)?.listings
-        ?.map { it.id }?.distinct()?.sorted().orEmpty()
+    val readyFeed = state as? ListingsFeedState.Ready
+    val listingIds = readyFeed?.listings?.map { it.id }?.distinct()?.sorted().orEmpty()
+    val fromCache = readyFeed?.fromCache ?: true
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var confirmInterest by remember(viewerId, ownOnly) { mutableStateOf<Listing?>(null) }
 
-    LaunchedEffect(vm, listingIds) {
-        if (!ownOnly && listingIds.isNotEmpty()) vm.refreshInterests(listingIds)
+    LaunchedEffect(vm, listingIds, fromCache, lifecycle) {
+        if (!ownOnly && listingIds.isNotEmpty() && !fromCache) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // No polling after successful reads. Retry only when the
+                // initial read or a subsequent manifestation is unconfirmed.
+                var retryDelay = 5_000L
+                while (true) {
+                    vm.refreshInterests(listingIds)
+                    if (vm.interestMessage.value == null) {
+                        retryDelay = 5_000L
+                        vm.interestMessage.filterNotNull().first()
+                    }
+                    delay(retryDelay)
+                    retryDelay = (retryDelay * 2).coerceAtMost(60_000L)
+                }
+            }
+        }
     }
 
     confirmInterest?.let { listing ->
@@ -83,7 +105,7 @@ fun ListingsFeedScreen(
             },
             confirmButton = {
                 TextButton(
-                    enabled = interestBusy == null && !interestLoading &&
+                    enabled = !fromCache && interestBusy == null && !interestLoading &&
                             interestStates[listing.id] == InterestState.AVAILABLE,
                     onClick = {
                         confirmInterest = null
@@ -160,22 +182,6 @@ fun ListingsFeedScreen(
                             TextButton(onClick = vm::dismissDeletionMessage) { Text("Fechar") }
                         }
                     }
-                }
-            }
-        }
-        if (!ownOnly && listingIds.isNotEmpty()) {
-            item {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    interestMessage?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall)
-                    }
-                    if (interestLoading) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    }
-                    TextButton(
-                        enabled = !interestLoading && interestBusy == null,
-                        onClick = { vm.refreshInterests(listingIds) }
-                    ) { Text("Atualizar solicitações") }
                 }
             }
         }

@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -39,6 +41,15 @@ internal fun requestClock(): Long {
         while (true) { now = SystemClock.elapsedRealtime(); delay(1000) }
     }
     return now
+}
+
+@Composable
+internal fun RequestsRefreshButton(enabled: Boolean, onClick: () -> Unit) {
+    TextButton(enabled = enabled, onClick = onClick) {
+        Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(4.dp))
+        Text("Atualizar")
+    }
 }
 
 @Composable
@@ -78,7 +89,12 @@ fun TenantRequestsScreen(uid: String) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = pending, onClick = { pending = true }, label = { Text("Pendentes") })
                 FilterChip(selected = !pending, onClick = { pending = false }, label = { Text("Histórico") })
-                TextButton(enabled = !busy, onClick = vm::refresh) { Text("Atualizar") }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Últimos 7 dias", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                RequestsRefreshButton(enabled = !busy, onClick = vm::refresh)
             }
             message?.let { Text(it) }
         }

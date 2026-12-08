@@ -59,7 +59,7 @@ class RequestsViewModel(
                     try {
                         if (owner) repository.decide(uid, row, requireNotNull(approve))
                         else repository.cancel(uid, row)
-                        _message.value = if (owner) "Decisão registrada." else "Solicitação cancelada."
+                        if (!owner) _message.value = "Solicitação cancelada."
                     } catch (e: CancellationException) { throw e }
                     catch (e: Exception) {
                         Log.w("InterestRequests", "Resultado da operação não confirmado", e)

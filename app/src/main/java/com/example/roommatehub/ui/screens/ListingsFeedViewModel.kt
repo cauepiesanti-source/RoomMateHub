@@ -58,23 +58,23 @@ class ListingsFeedViewModel(
     private val _interestMessage = MutableStateFlow<String?>(null)
     val interestMessage: kotlinx.coroutines.flow.StateFlow<String?> = _interestMessage
 
-    fun refreshInterests(listingIds: List<String>) {
+    // Called by the foreground feed effect, so retries stop when the screen
+    // is left or the activity goes into the background.
+    suspend fun refreshInterests(listingIds: List<String>) {
         val service = interests ?: return
-        viewModelScope.launch {
-            interestLock.withLock {
-                _interestLoading.value = true
-                _interestStates.value = emptyMap()
-                try {
-                    _interestStates.value = service.states(viewerId, listingIds)
-                    _interestMessage.value = null
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    Log.w("InterestRequests", "Falha ao consultar solicitações", error)
-                    _interestMessage.value = "Não foi possível consultar suas solicitações. Tente atualizar."
-                } finally {
-                    _interestLoading.value = false
-                }
+        interestLock.withLock {
+            _interestLoading.value = true
+            _interestStates.value = emptyMap()
+            try {
+                _interestStates.value = service.states(viewerId, listingIds)
+                _interestMessage.value = null
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.w("InterestRequests", "Falha ao consultar solicitações", error)
+                _interestMessage.value = "Não foi possível consultar suas solicitações."
+            } finally {
+                _interestLoading.value = false
             }
         }
     }
@@ -94,8 +94,7 @@ class ListingsFeedViewModel(
                     try {
                         val result = service.manifest(viewerId, listing.id)
                         _interestStates.value = _interestStates.value + (listing.id to result)
-                        _interestMessage.value = if (result == InterestState.PENDING)
-                            "Interesse manifestado." else "Já existe uma decisão para este anúncio."
+                        // The button itself reflects the confirmed server state.
                     } catch (error: CancellationException) {
                         throw error
                     } catch (error: Exception) {
@@ -103,7 +102,7 @@ class ListingsFeedViewModel(
                         // An ambiguous network result must not enable a second attempt
                         // until the current server state has been checked.
                         _interestStates.value = _interestStates.value - listing.id
-                        _interestMessage.value = "Não foi possível confirmar a solicitação. Atualize antes de tentar novamente."
+                        _interestMessage.value = "Não foi possível confirmar a solicitação. O estado será consultado novamente."
                     }
                 }
             } finally {
