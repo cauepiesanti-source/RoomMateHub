@@ -86,9 +86,12 @@ service firebase.storage {
           !listingExists(listingId)
           || (
             listingData(listingId).ownerId == ownerId
-            && !(
-              imagePath(ownerId, listingId, imageId)
-                in listingData(listingId).imagePaths
+            && (
+              listingData(listingId).status == "DELETING"
+              || !(
+                imagePath(ownerId, listingId, imageId)
+                  in listingData(listingId).imagePaths
+              )
             )
           )
         );

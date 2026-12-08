@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
@@ -26,6 +27,7 @@ import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.example.roommatehub.data.Listing
+import com.example.roommatehub.data.ListingStatus
 import com.example.roommatehub.utils.components.InfoItem
 import com.example.roommatehub.utils.components.PagerIndicator
 import kotlinx.coroutines.CancellationException
@@ -50,6 +52,35 @@ fun ListingsFeedScreen(
         factory = factory
     )
     val state by vm.state.collectAsStateWithLifecycle()
+    val deletingId by vm.deletingId.collectAsStateWithLifecycle()
+    val deletionMessage by vm.deletionMessage.collectAsStateWithLifecycle()
+    var confirmDelete by remember(viewerId, ownOnly) { mutableStateOf<Listing?>(null) }
+
+    confirmDelete?.let { listing ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text("Excluir anúncio?") },
+            text = {
+                Text(
+                    "O anúncio \"${listing.input.buildingName.ifBlank { "Imóvel em ${listing.input.address.neighborhood}" }}\" " +
+                            "e suas fotos serão excluídos definitivamente. Essa ação não pode ser desfeita."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = deletingId == null,
+                    onClick = {
+                        confirmDelete = null
+                        vm.deleteListing(listing)
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text("Excluir definitivamente") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = null }) { Text("Cancelar") }
+            }
+        )
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -59,10 +90,34 @@ fun ListingsFeedScreen(
         if (ownOnly && onCreate != null) {
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Button(onClick = onCreate) {
+                    Button(onClick = onCreate, enabled = deletingId == null) {
                         Icon(Icons.Filled.Add, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text("Anunciar")
+                    }
+                }
+            }
+        }
+        if (ownOnly && deletingId != null) {
+            item {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CircularProgressIndicator(Modifier.size(24.dp))
+                    Text("Excluindo anúncio...")
+                }
+            }
+        }
+        if (ownOnly) {
+            deletionMessage?.let { message ->
+                item {
+                    Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text(message)
+                            TextButton(onClick = vm::dismissDeletionMessage) { Text("Fechar") }
+                        }
                     }
                 }
             }
@@ -106,14 +161,28 @@ fun ListingsFeedScreen(
                     }
                 }
                 items(current.listings, key = { it.id }) { listing ->
-                    ListingFeedCard(
-                        listing = listing,
-                        ownOnly = ownOnly,
-                        onEdit = if (ownOnly && listing.ownerId == viewerId && onEdit != null) {
-                            { onEdit(listing.id) }
-                        } else null,
-                        loadImage = vm::loadImage
-                    )
+                    val isOwner = ownOnly && listing.ownerId == viewerId
+                    if (isOwner && listing.status == ListingStatus.DELETING) {
+                        PendingDeletionCard(
+                            listing = listing,
+                            busy = deletingId == listing.id,
+                            enabled = deletingId == null,
+                            onRetry = { vm.deleteListing(listing) }
+                        )
+                    } else if (listing.status == ListingStatus.ACTIVE) {
+                        ListingFeedCard(
+                            listing = listing,
+                            ownOnly = ownOnly,
+                            actionsEnabled = deletingId == null,
+                            onEdit = if (isOwner && onEdit != null) {
+                                { onEdit(listing.id) }
+                            } else null,
+                            onDelete = if (isOwner) {
+                                { confirmDelete = listing }
+                            } else null,
+                            loadImage = vm::loadImage
+                        )
+                    }
                 }
             }
         }
@@ -127,7 +196,9 @@ internal fun formatListingPrice(cents: Long): String =
 private fun ListingFeedCard(
     listing: Listing,
     ownOnly: Boolean,
+    actionsEnabled: Boolean,
     onEdit: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
     loadImage: suspend (Listing, String) -> ByteArray
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -144,9 +215,23 @@ private fun ListingFeedCard(
             if (onEdit != null) {
                 FilledIconButton(
                     onClick = onEdit,
+                    enabled = actionsEnabled,
                     modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
                 ) {
                     Icon(Icons.Filled.Edit, contentDescription = "Editar anúncio")
+                }
+            }
+            if (onDelete != null) {
+                FilledIconButton(
+                    onClick = onDelete,
+                    enabled = actionsEnabled,
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    ),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+                ) {
+                    Icon(Icons.Filled.Delete, contentDescription = "Excluir anúncio")
                 }
             }
         }
@@ -205,6 +290,38 @@ private fun ListingFeedCard(
                     if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
                     contentDescription = null
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PendingDeletionCard(
+    listing: Listing,
+    busy: Boolean,
+    enabled: Boolean,
+    onRetry: () -> Unit
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                listing.input.buildingName.ifBlank { "Imóvel em ${listing.input.address.neighborhood}" },
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                if (busy) "Excluindo anúncio..." else "Exclusão pendente",
+                color = MaterialTheme.colorScheme.error
+            )
+            Text("A exclusão já foi iniciada. O anúncio não está mais publicado no servidor.")
+            if (busy) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            } else {
+                OutlinedButton(onClick = onRetry, enabled = enabled) {
+                    Text("Concluir exclusão")
+                }
             }
         }
     }

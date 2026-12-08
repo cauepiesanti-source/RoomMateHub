@@ -6,7 +6,8 @@ import com.google.firebase.firestore.DocumentSnapshot
 
 enum class ListingStatus {
     CREATING,
-    ACTIVE
+    ACTIVE,
+    DELETING
 }
 
 enum class ListingQuantity(

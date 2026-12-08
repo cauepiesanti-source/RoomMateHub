@@ -152,7 +152,7 @@ service cloud.firestore {
           "revision", "lastMutationId", "createdAt", "updatedAt"
         ])
         && data.ownerId is string
-        && data.status in ["CREATING", "ACTIVE"]
+        && data.status in ["CREATING", "ACTIVE", "DELETING"]
         && validText(data.buildingName, 0, 120)
         && validListingAddress(data.address)
         && data.areaSquareMeters is number
@@ -211,7 +211,7 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         && validListing(request.resource.data, listingId);
 
-      // Finalização da criação ou edição de um anúncio existente.
+      // Finalização da criação, edição ou início irreversível da exclusão.
 
       allow update: if ownerAccount()
         && resource.data.ownerId == request.auth.uid
@@ -228,14 +228,23 @@ service cloud.firestore {
             resource.data.status == "ACTIVE"
             && request.resource.data.status == "ACTIVE"
           )
+          || (
+            resource.data.status == "ACTIVE"
+            && request.resource.data.status == "DELETING"
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              "status", "revision", "lastMutationId", "updatedAt"
+            ])
+          )
         )
         && validListing(request.resource.data, listingId);
 
-      // Exclusivamente compensação da criação incompleta.
+      // Compensação da criação incompleta ou conclusão da exclusão.
+      // O cliente só conclui DELETING após remover as fotos referenciadas;
+      // Firestore Rules não conseguem verificar a existência de objetos no Storage.
 
       allow delete: if ownerAccount()
         && resource.data.ownerId == request.auth.uid
-        && resource.data.status == "CREATING";
+        && resource.data.status in ["CREATING", "DELETING"];
     }
   }
 }

@@ -6,9 +6,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.roommatehub.data.Listing
+import com.example.roommatehub.data.ListingStatus
+import com.example.roommatehub.repository.ListingDeletionResult
 import com.example.roommatehub.repository.ListingRepository
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,6 +37,10 @@ class ListingsFeedViewModel(
     private val repository: ListingRepository
 ) : ViewModel() {
     private val attempts = MutableStateFlow(0)
+    private val _deletingId = MutableStateFlow<String?>(null)
+    val deletingId: kotlinx.coroutines.flow.StateFlow<String?> = _deletingId
+    private val _deletionMessage = MutableStateFlow<String?>(null)
+    val deletionMessage: kotlinx.coroutines.flow.StateFlow<String?> = _deletionMessage
 
     val state = attempts.flatMapLatest {
         val feed: Flow<ListingsFeedState> =
@@ -61,6 +68,36 @@ class ListingsFeedViewModel(
 
     fun retry() {
         attempts.value++
+    }
+
+    fun dismissDeletionMessage() {
+        _deletionMessage.value = null
+    }
+
+    fun deleteListing(listing: Listing) {
+        if (!ownOnly || listing.ownerId != viewerId ||
+            listing.status !in setOf(ListingStatus.ACTIVE, ListingStatus.DELETING)
+        ) return
+        if (!_deletingId.compareAndSet(null, listing.id)) return
+        _deletionMessage.value = null
+
+        viewModelScope.launch {
+            try {
+                _deletionMessage.value = when (
+                    repository.deleteListing(viewerId, listing.id, listing.revision)
+                ) {
+                    ListingDeletionResult.Deleted -> "Anúncio excluído."
+                    ListingDeletionResult.Changed ->
+                        "O anúncio foi alterado. Confira os dados e confirme novamente."
+                    ListingDeletionResult.Pending ->
+                        "Exclusão pendente. Tente concluir a exclusão após restabelecer a conexão."
+                    ListingDeletionResult.Unconfirmed ->
+                        "Não foi possível confirmar a exclusão. Confira a conexão e o estado do anúncio antes de tentar novamente."
+                }
+            } finally {
+                _deletingId.value = null
+            }
+        }
     }
 
     suspend fun loadImage(listing: Listing, path: String): ByteArray =

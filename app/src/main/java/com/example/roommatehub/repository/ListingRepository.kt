@@ -118,8 +118,8 @@ class ListingRepository(
     }
 
     /**
-     * Firestore rules are not filters: both queries explicitly restrict status.
-     * The owner query is additionally restricted to the current authenticated UID.
+     * Tenants see ACTIVE only. Owners also see their DELETING records so
+     * interrupted deletions can be resumed after reopening the app.
      */
     fun observePublishedListings(
         viewerId: String,
@@ -127,9 +127,12 @@ class ListingRepository(
     ): Flow<ListingFeedSnapshot> = callbackFlow {
         requireVerifiedViewer(viewerId)
 
-        var query: Query = listings.whereEqualTo("status", ListingStatus.ACTIVE.name)
-        if (ownOnly) query = query.whereEqualTo("ownerId", viewerId)
-        query = query.orderBy("createdAt", Query.Direction.DESCENDING)
+        val query: Query = if (ownOnly) {
+            listings.whereEqualTo("ownerId", viewerId)
+                .whereIn("status", listOf(ListingStatus.ACTIVE.name, ListingStatus.DELETING.name))
+        } else {
+            listings.whereEqualTo("status", ListingStatus.ACTIVE.name)
+        }.orderBy("createdAt", Query.Direction.DESCENDING)
 
         val registration = query.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
             if (error != null) {
@@ -139,7 +142,12 @@ class ListingRepository(
                     requireVerifiedViewer(viewerId)
                     val results = snapshot.documents.map(Listing::fromDocument)
                     check(results.all {
-                        it.status == ListingStatus.ACTIVE && (!ownOnly || it.ownerId == viewerId)
+                        if (ownOnly) {
+                            it.ownerId == viewerId &&
+                                    it.status in setOf(ListingStatus.ACTIVE, ListingStatus.DELETING)
+                        } else {
+                            it.status == ListingStatus.ACTIVE
+                        }
                     })
                     trySend(ListingFeedSnapshot(results, snapshot.metadata.isFromCache))
                 } catch (exception: Exception) {
@@ -213,6 +221,93 @@ class ListingRepository(
         }
 
         return listing
+    }
+
+    /**
+     * Hide the listing on the server before deleting its photos. The DELETING
+     * document keeps the immutable paths until cleanup succeeds. All phases
+     * are retryable; a stale confirmation cannot delete a newer ACTIVE revision.
+     */
+    suspend fun deleteListing(
+        ownerId: String,
+        listingId: String,
+        expectedRevision: Long
+    ): ListingDeletionResult = withContext(NonCancellable) {
+        try {
+            requireVerifiedViewer(ownerId)
+            requireOwner(ownerId)
+            val reference = listings.document(listingId)
+            val mutationId = "delete:" + UUID.randomUUID()
+
+            val marked = firestore.runTransaction { transaction ->
+                checkUid(ownerId)
+                val snapshot = transaction.get(reference)
+                if (!snapshot.exists()) {
+                    ListingDeletionStart.Absent
+                } else {
+                    val current = Listing.fromDocument(snapshot)
+                    check(current.ownerId == ownerId)
+                    when (current.status) {
+                        ListingStatus.DELETING -> ListingDeletionStart.Marked(current.imagePaths)
+                        ListingStatus.ACTIVE -> {
+                            if (current.revision != expectedRevision) {
+                                ListingDeletionStart.Changed
+                            } else {
+                                transaction.update(
+                                    reference,
+                                    mapOf(
+                                        "status" to ListingStatus.DELETING.name,
+                                        "revision" to current.revision + 1L,
+                                        "lastMutationId" to mutationId,
+                                        "updatedAt" to FieldValue.serverTimestamp()
+                                    )
+                                )
+                                ListingDeletionStart.Marked(current.imagePaths)
+                            }
+                        }
+                        ListingStatus.CREATING -> ListingDeletionStart.Changed
+                    }
+                }
+            }.await()
+
+            val result = when (marked) {
+                ListingDeletionStart.Absent -> ListingDeletionResult.Deleted
+                ListingDeletionStart.Changed -> ListingDeletionResult.Changed
+                is ListingDeletionStart.Marked -> {
+                    val prefix = "listing-images/$ownerId/$listingId/"
+                    require(marked.paths.all { it.startsWith(prefix) })
+                    marked.paths.forEach { feedImages.remove(it) }
+
+                    finishListingDeletion(
+                        paths = marked.paths,
+                        removeImages = { paths -> cleanup(ownerId, paths) },
+                        removeDocument = {
+                            // A second device can finish the same deletion.
+                            // Never delete an ACTIVE or different document here.
+                            firestore.runTransaction { transaction ->
+                                checkUid(ownerId)
+                                val snapshot = transaction.get(reference)
+                                if (snapshot.exists()) {
+                                    val current = Listing.fromDocument(snapshot)
+                                    check(current.ownerId == ownerId)
+                                    check(current.status == ListingStatus.DELETING)
+                                    check(current.imagePaths == marked.paths)
+                                    transaction.delete(reference)
+                                }
+                                Unit
+                            }.await()
+                        }
+                    )
+                }
+            }
+            Log.d("ListingRepository", "Exclusão $listingId: $result")
+            result
+        } catch (exception: Exception) {
+            Log.e("ListingRepository", "Não foi possível confirmar exclusão de $listingId", exception)
+            // Do not guess whether the marking/final transaction committed.
+            // The server-backed feed exposes DELETING for retry if it did.
+            ListingDeletionResult.Unconfirmed
+        }
     }
 
     fun newAttempt(
