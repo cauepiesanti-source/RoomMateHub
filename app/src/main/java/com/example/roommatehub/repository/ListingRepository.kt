@@ -69,7 +69,14 @@ enum class ListingSavePhase {
 data class ListingSaveProgress(
     val phase: ListingSavePhase,
     val completedImages: Int,
-    val totalImages: Int
+    val totalImages: Int,
+    val preparedImages: Int = 0
+)
+
+private data class PreparedListingUpload(
+    val imageNumber: Int,
+    val storagePath: String,
+    val bytes: ByteArray
 )
 
 private class ListingImagePreparationException(
@@ -270,9 +277,12 @@ class ListingRepository(
     ): ListingSaveResult = withContext(NonCancellable) {
         val totalImages = attempt.uploads.size
         var completedImages = 0
+        var preparedImages = 0
 
         fun report(phase: ListingSavePhase) {
-            onProgress(ListingSaveProgress(phase, completedImages, totalImages))
+            onProgress(
+                ListingSaveProgress(phase, completedImages, totalImages, preparedImages)
+            )
         }
 
         report(ListingSavePhase.VALIDATING)
@@ -313,61 +323,32 @@ class ListingRepository(
                 }.await()
             }
 
-            for ((index, upload) in attempt.uploads.withIndex()) {
+            // Compress sequentially to bound decoded bitmap memory. Only the
+            // compressed bytes (at most 500 kB each) are retained for uploads.
+            val prepared = attempt.uploads.mapIndexed { index, upload ->
                 checkUid(attempt.ownerId)
-
-                Log.d(
-                    "ListingRepository",
-                    "Lendo imagem ${index + 1}/${attempt.uploads.size}"
-                )
-
                 report(ListingSavePhase.COMPRESSING)
+                val image = prepareImage(index + 1, totalImages, upload)
+                preparedImages++
+                report(ListingSavePhase.COMPRESSING)
+                image
+            }
 
-                val bytes = try {
-                    val source = readLocalImage(upload.image)
-                    val started = android.os.SystemClock.elapsedRealtime()
-                    val compressed = withContext(Dispatchers.Default) {
-                        ImageCompressor.compress(source, upload.image.mimeType)
-                    }
-                    Log.d(
-                        "ListingRepository",
-                        "Imagem ${index + 1} comprimida: ${source.size} -> " +
-                                "${compressed.size} bytes em " +
-                                "${android.os.SystemClock.elapsedRealtime() - started} ms"
-                    )
-                    compressed
-                } catch (exception: CancellationException) {
-                    throw exception
-                } catch (exception: Exception) {
-                    throw ListingImagePreparationException(index + 1, exception)
-                }
-
-                checkUid(attempt.ownerId)
+            if (prepared.isNotEmpty()) {
                 report(ListingSavePhase.UPLOADING)
-
-                Log.d(
-                    "ListingRepository",
-                    "Enviando imagem ${index + 1}: " +
-                            "${bytes.size} bytes, ${ImageCompressor.OUTPUT_MIME_TYPE}"
-                )
-
-                val metadata = StorageMetadata.Builder()
-                    .setContentType(ImageCompressor.OUTPUT_MIME_TYPE)
-                    .build()
-
-                storage.reference.child(upload.storagePath)
-                    .putBytes(bytes, metadata)
-                    .await()
-
-                completedImages++
-                report(ListingSavePhase.UPLOADING)
-
-                Log.d(
-                    "ListingRepository",
-                    "Imagem ${index + 1} enviada com sucesso"
+                uploadInBatches(
+                    items = prepared,
+                    maxParallel = MAX_PARALLEL_LISTING_UPLOADS,
+                    onCompleted = { count ->
+                        completedImages = count
+                        report(ListingSavePhase.UPLOADING)
+                    },
+                    upload = { image -> uploadImage(attempt.ownerId, image) }
                 )
             }
 
+            // The original imagePaths list determines display order, not the
+            // completion order. Do not commit until every upload has succeeded.
             report(ListingSavePhase.FINALIZING)
             Log.d(
                 "ListingRepository",
@@ -583,6 +564,60 @@ class ListingRepository(
         return storage.reference.child(storagePath)
             .getBytes(MAX_LISTING_IMAGE_BYTES.toLong())
             .await()
+    }
+
+    private suspend fun prepareImage(
+        imageNumber: Int,
+        totalImages: Int,
+        upload: ListingUpload
+    ): PreparedListingUpload {
+        Log.d("ListingRepository", "Lendo imagem $imageNumber/$totalImages")
+        val bytes = try {
+            val source = readLocalImage(upload.image)
+            val started = android.os.SystemClock.elapsedRealtime()
+            val compressed = withContext(Dispatchers.Default) {
+                ImageCompressor.compress(source, upload.image.mimeType)
+            }
+            Log.d(
+                "ListingRepository",
+                "Imagem $imageNumber comprimida: ${source.size} -> " +
+                        "${compressed.size} bytes em " +
+                        "${android.os.SystemClock.elapsedRealtime() - started} ms"
+            )
+            compressed
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            throw ListingImagePreparationException(imageNumber, exception)
+        }
+
+        return PreparedListingUpload(imageNumber, upload.storagePath, bytes)
+    }
+
+    private suspend fun uploadImage(
+        ownerId: String,
+        image: PreparedListingUpload
+    ) {
+        checkUid(ownerId)
+        Log.d(
+            "ListingRepository",
+            "Enviando imagem ${image.imageNumber}: " +
+                    "${image.bytes.size} bytes, ${ImageCompressor.OUTPUT_MIME_TYPE}"
+        )
+        val metadata = StorageMetadata.Builder()
+            .setContentType(ImageCompressor.OUTPUT_MIME_TYPE)
+            .build()
+
+        // uploadInBatches shields these waits from parent cancellation and
+        // waits for every started task before the caller can reconcile.
+        storage.reference.child(image.storagePath)
+            .putBytes(image.bytes, metadata)
+            .await()
+
+        Log.d(
+            "ListingRepository",
+            "Imagem ${image.imageNumber} enviada com sucesso"
+        )
     }
 
     private suspend fun readLocalImage(

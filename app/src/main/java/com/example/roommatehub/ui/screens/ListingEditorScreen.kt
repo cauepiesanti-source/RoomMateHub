@@ -299,14 +299,20 @@ internal fun ListingEditorScreen(
 private fun ListingSaveProgressPanel(progress: ListingSaveProgress?) {
     val completed = progress?.completedImages ?: 0
     val total = progress?.totalImages ?: 0
-    val current = (completed + 1).coerceAtMost(total)
+    val prepared = progress?.preparedImages ?: 0
+    val compressing = progress?.phase == ListingSavePhase.COMPRESSING
+    val current = (prepared + 1).coerceAtMost(total)
     val label = when (progress?.phase) {
         ListingSavePhase.VALIDATING -> "Validando e preparando anúncio..."
-        ListingSavePhase.COMPRESSING -> "Comprimindo foto $current de $total..."
+        ListingSavePhase.COMPRESSING -> if (prepared == total) {
+            "Fotos preparadas."
+        } else {
+            "Comprimindo foto $current de $total..."
+        }
         ListingSavePhase.UPLOADING -> if (completed == total) {
             "Fotos enviadas."
         } else {
-            "Enviando foto $current de $total..."
+            "Enviando fotos..."
         }
         ListingSavePhase.FINALIZING -> "Finalizando anúncio..."
         ListingSavePhase.RECOVERING -> "Verificando o resultado do salvamento..."
@@ -326,7 +332,9 @@ private fun ListingSaveProgressPanel(progress: ListingSaveProgress?) {
             Text(label, style = MaterialTheme.typography.bodyMedium)
             if (imagePhase && total > 0) {
                 LinearProgressIndicator(
-                    progress = { completed.toFloat() / total.toFloat() },
+                    progress = {
+                        (if (compressing) prepared else completed).toFloat() / total.toFloat()
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
             } else {
@@ -334,7 +342,8 @@ private fun ListingSaveProgressPanel(progress: ListingSaveProgress?) {
             }
             if (total > 0) {
                 Text(
-                    "$completed de $total fotos novas enviadas",
+                    if (compressing) "$prepared de $total fotos preparadas"
+                    else "$completed de $total fotos novas enviadas",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
