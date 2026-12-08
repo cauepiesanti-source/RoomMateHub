@@ -1,7 +1,8 @@
 {
   "functions": [{
     "source": "functions/interest-requests",
-    "codebase": "interest-requests"
+    "codebase": "interest-requests",
+    "ignore": ["node_modules", ".git", "*.log", ".emutest.cjs", "*.test.js", ".env.local"]
   }],
   "firestore": {
     "rules": "firestore.rules",

@@ -59,3 +59,11 @@ Expiração lógica via horário do servidor; limpeza convencional por Cloud Sch
 - Solicitações são atualizadas ao entrar, manualmente e a cada minuto na tela ativa. Contadores no menu Owner e seletor; seletor apresenta anúncios que possuem solicitações vigentes. Sem armazenamento persistente de contato/perfil compartilhado; e-mail ainda pendente.
 - IAM: papel atual do serviço precisa de datastore.entities.list e datastore.entities.delete, e acesso limitado de leitura do Firebase Auth para consulta de e-mail atual. Preferir identidade dedicada para limpeza privada, se possível. Não ampliar para papéis Owner/Editor.
 - Preservar a função cleanup-unverified-accounts e sua agenda. Apenas uma nova tarefa de Scheduler, invocação autenticada IAM. Regras das coleções novas continuam negando acesso direto.
+
+## Configuração dos incrementos 2–5
+
+Projeto `roommatehub-74f2f`, região `us-central1`, codebase `interest-requests`. As oito callables usam a identidade `roommatehub-interests` e verificam o token Firebase e o perfil na aplicação. Seu papel personalizado `roommatehubInterestWriter` contém `datastore.databases.get`, `datastore.entities.{get,list,create,update,delete}` e `firebaseauth.users.get`.
+
+A função agendada usa a identidade dedicada `roommatehub-interest-cleanup`. O papel `roommatehubInterestCleanup` contém `datastore.databases.get` e `datastore.entities.{get,list,delete}`. O Scheduler usa OIDC com essa identidade e `roles/run.invoker` no serviço individual. O intervalo é de 60 minutos, com zero instâncias mínimas e uma máxima. A política de retenção de artefatos do incremento usa prefixos de pacote por função e prazo de 14 dias.
+
+Para testar exclusão use um cliente que contenha `cf57607` ou posterior. O cliente remove as fotos e chama `finalizeListingDeletion`; a regra permite ao cliente excluir diretamente somente `CREATING`. Uma exclusão iniciada por uma versão antiga pode ser retomada pela versão atual.

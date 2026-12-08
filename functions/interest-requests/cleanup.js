@@ -69,7 +69,7 @@ function build({db, options, verifiedUid}) {
     const sweep = onSchedule({
         schedule: "every 60 minutes", timeZone: "America/Sao_Paulo",
         region: options.region, memory: "256MiB", minInstances: 0, maxInstances: 1,
-        serviceAccount: options.serviceAccount, timeoutSeconds: 120, retryCount: 0
+        serviceAccount: "roommatehub-interest-cleanup@roommatehub-74f2f.iam.gserviceaccount.com", timeoutSeconds: 120, retryCount: 0
     }, async () => {
         const cutoff = Date.now();
         let removed = 0;

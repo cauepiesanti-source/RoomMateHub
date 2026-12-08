@@ -250,13 +250,10 @@ service cloud.firestore {
         )
         && validListing(request.resource.data, listingId);
 
-      // Compensação da criação incompleta ou conclusão da exclusão.
-      // O cliente só conclui DELETING após remover as fotos referenciadas;
-      // Firestore Rules não conseguem verificar a existência de objetos no Storage.
-
+      // O cliente compensa CREATING. A callable finaliza DELETING após limpar os interesses.
       allow delete: if ownerAccount()
         && resource.data.ownerId == request.auth.uid
-        && resource.data.status in ["CREATING", "DELETING"];
+        && resource.data.status == "CREATING";
     }
   }
 }
