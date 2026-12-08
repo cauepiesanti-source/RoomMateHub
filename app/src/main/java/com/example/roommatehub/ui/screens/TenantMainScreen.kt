@@ -37,7 +37,7 @@ fun TenantMainScreen(
     // 1. Controle do estado do menu lateral (aberto/fechado)
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val options = listOf("Anúncios", "Confirmações")
+    val options = listOf("Anúncios", "Solicitações")
     val startSubScreen = 0
     val currSubScreen = remember {mutableStateOf(startSubScreen)}
     val showAlertDialog = remember {mutableStateOf(false)}
@@ -184,7 +184,7 @@ fun TenantMainScreen(
                         )
                     }
                     1 -> {
-                        TenantRequestsScreen()
+                        TenantRequestsScreen(viewerId)
                     }
 
                 }

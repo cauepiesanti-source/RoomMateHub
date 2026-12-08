@@ -11,6 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
 import androidx.compose.ui.unit.dp
@@ -78,6 +83,12 @@ fun OwnerMainScreen(
     val startSubScreen = 0
     val currSubScreen = remember {mutableStateOf(startSubScreen)}
     val showAlertDialog = remember {mutableStateOf(false)}
+    val requestsVm: RequestsViewModel = viewModel(key = "owner-requests-$ownerId", factory = RequestsViewModel.factory(ownerId, true))
+    val requestState by requestsVm.state.collectAsStateWithLifecycle()
+    val pendingCount = (requestState as? RequestsState.Ready)?.rows?.count { it.status == com.example.roommatehub.repository.InterestState.PENDING && it.serverDeadlineElapsed > android.os.SystemClock.elapsedRealtime() }
+    LaunchedEffect(ownerId, drawerState.isOpen, currSubScreen.value) {
+        if (drawerState.isOpen || currSubScreen.value == 1) requestsVm.refresh()
+    }
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
@@ -117,7 +128,7 @@ fun OwnerMainScreen(
                                 modifier = Modifier.fillMaxWidth()
                             )
                             {
-                                Text(optionText)
+                                Text(if (index == 1 && pendingCount != null) "$optionText ($pendingCount)" else optionText)
                             }
                             if (index < options.lastIndex){
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -230,7 +241,7 @@ fun OwnerMainScreen(
                         )
                     }
                     1 -> {
-                        OwnerConfirmationScreen(navController)
+                        OwnerConfirmationScreen(requestsVm)
                     }
 
                 }

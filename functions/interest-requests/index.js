@@ -101,3 +101,5 @@ exports.getInterestStates = onCall(options, async (call) => {
         return { listingId, state: stateAt(request.data(), rejected.exists, nowMs) };
     }) };
 });
+
+Object.assign(exports, require("./workflow").build({ db, options, verifiedUid, requireTenant, assertPair }));
