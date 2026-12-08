@@ -74,26 +74,30 @@ fun AppNavHost(
 
         is SessionState.Public -> {
             key(session.navigationKey) {
-                PublicNavHost(
-                    startAtLogin = session.startAtLogin,
-                    onAuthenticated =
-                        sessionViewModel::onPasswordAuthenticated,
-                    onRegistered =
-                        sessionViewModel::onAccountCreated
-                )
+                PublicAppearanceHost {
+                    PublicNavHost(
+                        startAtLogin = session.startAtLogin,
+                        onAuthenticated =
+                            sessionViewModel::onPasswordAuthenticated,
+                        onRegistered =
+                            sessionViewModel::onAccountCreated
+                    )
+                }
             }
         }
         is SessionState.EmailVerificationRequired -> {
-            EmailVerificationScreen(
-                email = session.email,
-                deadlineMillis = session.deadlineMillis,
-                message = sessionViewModel.verificationMessage,
-                sending = sessionViewModel.sendingVerification,
-                resendAvailableAt = sessionViewModel.resendAvailableAt,
-                onCheck = sessionViewModel::verifySession,
-                onResend = sessionViewModel::resendVerification,
-                onExit = sessionViewModel::openLogin
-            )
+            PublicAppearanceHost {
+                EmailVerificationScreen(
+                    email = session.email,
+                    deadlineMillis = session.deadlineMillis,
+                    message = sessionViewModel.verificationMessage,
+                    sending = sessionViewModel.sendingVerification,
+                    resendAvailableAt = sessionViewModel.resendAvailableAt,
+                    onCheck = sessionViewModel::verifySession,
+                    onResend = sessionViewModel::resendVerification,
+                    onExit = sessionViewModel::openLogin
+                )
+            }
         }
         is SessionState.Authenticated -> {
             key(session.navigationKey) {

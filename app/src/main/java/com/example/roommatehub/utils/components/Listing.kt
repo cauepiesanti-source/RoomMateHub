@@ -25,7 +25,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
 import coil.compose.AsyncImage
@@ -54,13 +53,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.zIndex
 
 import com.example.roommatehub.utils.MAX_IMAGES
-import com.example.roommatehub.utils.ACTIVE_COLOR
-import com.example.roommatehub.utils.INACTIVE_COLOR
 import com.example.roommatehub.utils.QTD_FILEDS_HIDDEN
 import com.example.roommatehub.utils.ImageModel
 import com.example.roommatehub.utils.buttonItems
 import com.example.roommatehub.utils.listingData
-import com.example.roommatehub.utils.colors
 import com.example.roommatehub.utils.ListingDataClass
 import com.example.roommatehub.utils.Screens
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -137,7 +133,7 @@ fun PagerIndicator(
 )
 {
     val color by animateColorAsState(
-        targetValue = if(isSelected) MaterialTheme.colorScheme.primary else Color.Gray,
+        targetValue = if(isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = tween(durationMillis = 300),
         label = "DotColorAnimation"
     )
@@ -246,7 +242,9 @@ fun Listing ( images: List<Pair<Int,String>>, listingDataValues: Pair<List<Strin
         )
         {
             buttonItems.forEachIndexed {  index, item ->
-                val currColor = if(index == activeBtnIdx){colors.getValue(ACTIVE_COLOR)} else {colors.getValue(INACTIVE_COLOR)}
+                val isActive = index == activeBtnIdx
+                val currColor = if (isActive) MaterialTheme.colorScheme.onPrimary
+                else MaterialTheme.colorScheme.onSecondaryContainer
                 Button(
                     modifier = Modifier
                         .weight(1f)
@@ -261,7 +259,8 @@ fun Listing ( images: List<Pair<Int,String>>, listingDataValues: Pair<List<Strin
                     },
                     shape = RectangleShape,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF475D92),
+                        containerColor = if (isActive) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = currColor
                     )
                 )
@@ -461,7 +460,7 @@ fun OwnerMyListing(
                     modifier = Modifier.size(24.dp),
                     imageVector = Icons.Filled.Edit,
                     contentDescription = "Editar anúncio",
-                    tint = Color.White
+                    tint = MaterialTheme.colorScheme.onPrimary
                 )
             }
 
@@ -499,7 +498,9 @@ fun OwnerMyListing(
         )
         {
             buttonItems.forEachIndexed {  index, item ->
-                val currColor = if(index == activeBtnIdx){colors.getValue(ACTIVE_COLOR)} else {colors.getValue(INACTIVE_COLOR)}
+                val isActive = index == activeBtnIdx
+                val currColor = if (isActive) MaterialTheme.colorScheme.onPrimary
+                else MaterialTheme.colorScheme.onSecondaryContainer
                 Button(
                     modifier = Modifier
                         .weight(1f)
@@ -514,7 +515,8 @@ fun OwnerMyListing(
                     },
                     shape = RectangleShape,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF475D92),
+                        containerColor = if (isActive) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = currColor
                     )
                 )
@@ -620,7 +622,8 @@ fun OwnerMyListing(
                         .height(50.dp)
                         .padding(top = 10.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Red
+                        containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError
                     ),
                     onClick =
                         {
@@ -631,7 +634,7 @@ fun OwnerMyListing(
                 {
                     Row(
                         modifier = Modifier.fillMaxSize()
-                            .background(Color.Red),
+                            ,
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
                     )

@@ -187,7 +187,8 @@ fun ConfirmationCard(
                             .wrapContentWidth(Alignment.CenterHorizontally)
                             .height(50.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF008000)
+                            containerColor = Color(0xFF008000),
+                            contentColor = Color.White
                         ),
 
                         onClick =
@@ -218,7 +219,8 @@ fun ConfirmationCard(
                             .wrapContentWidth(Alignment.CenterHorizontally)
                             .height(50.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.Red
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError
                         ),
 
                         onClick =

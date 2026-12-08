@@ -1,4 +1,6 @@
 package com.example.roommatehub.ui.screens
+
+import com.example.roommatehub.ui.theme.DarkModeToggle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +29,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import com.example.roommatehub.R
 import kotlinx.coroutines.launch
 import com.example.roommatehub.utils.Screens
@@ -166,32 +167,37 @@ fun OwnerMainScreen(
                             }
                         }
                     }
-                    Button(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.Red
-                        ),
-                        onClick =
-                            {
-                                showAlertDialog.value = true
-                                // Mostrar o alert: Deseja realmente sair da conta?
-                            }
-                    )
-                    {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        DarkModeToggle()
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Button(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError
+                            ),
+                            onClick =
+                                {
+                                    showAlertDialog.value = true
+                                    // Mostrar o alert: Deseja realmente sair da conta?
+                                }
                         )
                         {
-                            Text(modifier=Modifier,
-                                text="Sair da conta")
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Logout,
-                                contentDescription = "Sair da conta"
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
                             )
+                            {
+                                Text(modifier=Modifier,
+                                    text="Sair da conta")
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Logout,
+                                    contentDescription = "Sair da conta"
+                                )
+                            }
                         }
                     }
                 }

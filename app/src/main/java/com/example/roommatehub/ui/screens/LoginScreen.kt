@@ -22,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import com.example.roommatehub.utils.Screens
 import androidx.compose.ui.text.font.FontWeight
 import com.google.firebase.auth.FirebaseAuth
@@ -109,7 +108,7 @@ fun LoginScreen(
             Text(
                 text = "${user.length}/$LOGIN_EMAIL_MAX_LENGTH",
                 style = MaterialTheme.typography.bodySmall,
-                color = if(user.length == LOGIN_EMAIL_MAX_LENGTH) Color.Red else Color.Gray,
+                color = if(user.length == LOGIN_EMAIL_MAX_LENGTH) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = if(user.length == LOGIN_EMAIL_MAX_LENGTH) FontWeight.Bold else FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.End).padding(end = 70.dp)
             )
@@ -150,7 +149,7 @@ fun LoginScreen(
                     "Usuário e/ou senha incorretos"
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = if((password.length == LOGIN_PASSWORD_MAX_LENGTH) || loginFailed) Color.Red else Color.Gray,
+                color = if((password.length == LOGIN_PASSWORD_MAX_LENGTH) || loginFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = if(password.length == LOGIN_PASSWORD_MAX_LENGTH || loginFailed) FontWeight.Bold else FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.End).padding(end = 70.dp)
             )
