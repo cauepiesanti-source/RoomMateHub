@@ -56,6 +56,12 @@ internal fun ListingEditorScreen(
         vm.addImages(it)
     }
 
+    val filesPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) vm.addImages(uris)
+    }
+
     val requestBack: () -> Unit = {
         if (!vm.blocked) {
             if (vm.form.hasUnsavedChanges && vm.savedListing == null) {
@@ -154,6 +160,9 @@ internal fun ListingEditorScreen(
                                             .PickVisualMedia.ImageOnly
                                     )
                                 )
+                            },
+                            onExploreImages = {
+                                filesPicker.launch(arrayOf("image/*"))
                             },
                             loadRemoteImage = vm::loadImage
                         )

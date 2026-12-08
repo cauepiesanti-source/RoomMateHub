@@ -51,6 +51,7 @@ fun LazyListScope.listingForm(
     address: ListingAddressController,
     enabled: Boolean,
     onPickImages: () -> Unit,
+    onExploreImages: () -> Unit,
     loadRemoteImage: suspend (String) -> ByteArray
 ) {
     item {
@@ -213,15 +214,44 @@ fun LazyListScope.listingForm(
     }
 
     item {
-        Button(
-            onClick = onPickImages,
-            enabled = enabled &&
-                    state.draft.images.size < MAX_IMAGES
-        ) {
-            Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = "Adicionar fotos"
-            )
+        var expanded by remember { mutableStateOf(false) }
+        val canAddImages = enabled &&
+                state.draft.images.size < MAX_IMAGES
+
+        LaunchedEffect(canAddImages) {
+            if (!canAddImages) expanded = false
+        }
+
+        Box {
+            Button(
+                onClick = { expanded = true },
+                enabled = canAddImages
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Adicionar fotos"
+                )
+            }
+
+            DropdownMenu(
+                expanded = expanded && canAddImages,
+                onDismissRequest = { expanded = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Galeria de fotos") },
+                    onClick = {
+                        expanded = false
+                        onPickImages()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Explorar arquivos") },
+                    onClick = {
+                        expanded = false
+                        onExploreImages()
+                    }
+                )
+            }
         }
         Text("${state.draft.images.size}/$MAX_IMAGES fotos")
     }
