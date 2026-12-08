@@ -226,8 +226,8 @@ private fun ListingFeedCard(
                     onClick = onDelete,
                     enabled = actionsEnabled,
                     colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
                     ),
                     modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
                 ) {
