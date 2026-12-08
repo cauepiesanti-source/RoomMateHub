@@ -10,14 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.example.roommatehub.ui.theme.RoomMateHubTheme
 import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -28,48 +24,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.setValue
-import com.example.roommatehub.R
-import com.example.roommatehub.utils.ListingDataClass
 import kotlinx.coroutines.launch
 import com.example.roommatehub.utils.Screens
-import com.example.roommatehub.utils.components.DeleteListing
-import com.example.roommatehub.utils.components.OwnerListingsFeed
-import com.example.roommatehub.utils.components.OwnerMyListingsFeed
-import com.example.roommatehub.utils.components.TenantListingsFeed
-private val images = listOf (
-    Pair(com.example.roommatehub.R.drawable.imagem_ap, "imagem_1"),
-    Pair(com.example.roommatehub.R.drawable.imagem_ap2, "imagem_2"),
-    Pair(com.example.roommatehub.R.drawable.imagem_ap3, "imagem_3"),
-    Pair(com.example.roommatehub.R.drawable.imagem_ap4, "imagem_4"),
-    Pair(com.example.roommatehub.R.drawable.imagem_ap2, "imagem_5"),
-    Pair(com.example.roommatehub.R.drawable.imagem_ap3, "imagem_6"),
-    Pair(com.example.roommatehub.R.drawable.imagem_ap4, "imagem_7"),
-    Pair(com.example.roommatehub.R.drawable.imagem_ap2, "imagem_8"),
-    Pair(com.example.roommatehub.R.drawable.imagem_ap3, "imagem_9"),
-    Pair(R.drawable.imagem_ap4, "imagem_10")
-)
-private val listingDataValues  = Pair(
-    listOf(
-        "Curitiba",
-        "Centro",
-        "135m²"
-    ),
-    listOf(
-        "Cauê Piesanti dos Santos",
-        "23",
-        "Masculino"
-    )
-)
-private val listing = ListingDataClass(images,listingDataValues)
-//private val listingList = listOf(listing,listing,listing,listing,listing)
-
 @OptIn(ExperimentalMaterial3Api::class) // Anotação adicionada aqui!
 @Composable
 fun TenantMainScreen(
     navController: NavController,
+    viewerId: String,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -80,12 +41,6 @@ fun TenantMainScreen(
     val startSubScreen = 0
     val currSubScreen = remember {mutableStateOf(startSubScreen)}
     val showAlertDialog = remember {mutableStateOf(false)}
-    val listingList = remember { mutableStateListOf<ListingDataClass>(listing,listing,listing,listing,listing)}
-
-    val deleteListing: DeleteListing = { id ->
-        listingList.removeAt(id)
-    }
-
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
@@ -223,11 +178,12 @@ fun TenantMainScreen(
             {
                 when(currSubScreen.value){
                     0 -> {
-//                        TenantListingsFeed(navController,listingList)
-                        TenantListingsFeed()
+                        ListingsFeedScreen(
+                            viewerId = viewerId,
+                            ownOnly = false
+                        )
                     }
                     1 -> {
-//                        TenantRequestsScreen(listingList)
                         TenantRequestsScreen()
                     }
 

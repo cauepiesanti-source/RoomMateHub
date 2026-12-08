@@ -1,11 +1,299 @@
 package com.example.roommatehub.ui.screens
 
-import androidx.compose.runtime.Composable
-import androidx.navigation.NavController
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.BrokenImage
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
+import com.example.roommatehub.data.Listing
+import com.example.roommatehub.utils.components.InfoItem
+import com.example.roommatehub.utils.components.PagerIndicator
+import kotlinx.coroutines.CancellationException
+import java.math.BigDecimal
+import java.text.NumberFormat
+import java.util.Locale
 
 @Composable
-//Usar o composable do feed
-fun ListingsFeedScreen(navController: NavController)
-{
+fun ListingsFeedScreen(
+    viewerId: String,
+    ownOnly: Boolean,
+    modifier: Modifier = Modifier,
+    onCreate: (() -> Unit)? = null,
+    onEdit: ((String) -> Unit)? = null
+) {
+    val context = LocalContext.current
+    val factory = remember(viewerId, ownOnly) {
+        ListingsFeedViewModel.factory(context, viewerId, ownOnly)
+    }
+    val vm: ListingsFeedViewModel = viewModel(
+        key = "listings-feed-$viewerId-$ownOnly",
+        factory = factory
+    )
+    val state by vm.state.collectAsStateWithLifecycle()
 
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp, 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (ownOnly && onCreate != null) {
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Button(onClick = onCreate) {
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Anunciar")
+                    }
+                }
+            }
+        }
+        when (val current = state) {
+            ListingsFeedState.Loading -> item {
+                Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            }
+            is ListingsFeedState.Failed -> item {
+                Column(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(current.message, color = MaterialTheme.colorScheme.error)
+                    OutlinedButton(onClick = vm::retry) { Text("Tentar novamente") }
+                }
+            }
+            is ListingsFeedState.Ready -> {
+                if (current.fromCache) {
+                    item {
+                        Text(
+                            "Exibindo dados locais. Aguardando sincronização.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                if (current.listings.isEmpty()) {
+                    item {
+                        Text(
+                            when {
+                                current.fromCache -> "Nenhum anúncio disponível no cache."
+                                ownOnly -> "Você ainda não possui anúncios publicados."
+                                else -> "Nenhum anúncio disponível no momento."
+                            },
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
+                }
+                items(current.listings, key = { it.id }) { listing ->
+                    ListingFeedCard(
+                        listing = listing,
+                        ownOnly = ownOnly,
+                        onEdit = if (ownOnly && listing.ownerId == viewerId && onEdit != null) {
+                            { onEdit(listing.id) }
+                        } else null,
+                        loadImage = vm::loadImage
+                    )
+                }
+            }
+        }
+    }
+}
+
+internal fun formatListingPrice(cents: Long): String =
+    NumberFormat.getCurrencyInstance(Locale("pt", "BR")).format(BigDecimal.valueOf(cents, 2))
+
+@Composable
+private fun ListingFeedCard(
+    listing: Listing,
+    ownOnly: Boolean,
+    onEdit: (() -> Unit)?,
+    loadImage: suspend (Listing, String) -> ByteArray
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val input = listing.input
+    val address = input.address
+    val pricing = input.pricing
+    val area = NumberFormat.getNumberInstance(Locale("pt", "BR")).format(input.areaSquareMeters)
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth()) {
+            key(listing.id, listing.imagePaths) {
+                ListingFeedGallery(listing = listing, loadImage = loadImage)
+            }
+            if (onEdit != null) {
+                FilledIconButton(
+                    onClick = onEdit,
+                    modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
+                ) {
+                    Icon(Icons.Filled.Edit, contentDescription = "Editar anúncio")
+                }
+            }
+        }
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                input.buildingName.ifBlank { "Imóvel em ${address.neighborhood}" },
+                style = MaterialTheme.typography.titleLarge
+            )
+            Text(
+                listOf(address.neighborhood, address.city, address.state)
+                    .filter { it.isNotBlank() }.joinToString(" · "),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                "${formatListingPrice(pricing.totalMonthlyCents)}/mês",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                "Aluguel + condomínio + IPTU",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            HorizontalDivider()
+            InfoItem("Metragem", "$area m²")
+            InfoItem("Quartos", input.bedrooms.label)
+            InfoItem("Banheiros", input.bathrooms.label)
+            InfoItem("Vagas", input.parkingSpaces.label)
+            if (expanded) {
+                HorizontalDivider()
+                InfoItem("Aluguel", formatListingPrice(pricing.rentMonthlyCents))
+                InfoItem("Condomínio", formatListingPrice(pricing.condominiumMonthlyCents))
+                InfoItem("IPTU mensal", formatListingPrice(pricing.propertyTaxMonthlyCents))
+                InfoItem("Idade do imóvel", "${input.propertyAgeYears} anos")
+                // Full address is shown to the owner; the tenant sees locality in the feed.
+                if (ownOnly) {
+                    Text("Endereço", style = MaterialTheme.typography.titleSmall)
+                    Text(listOf(address.street, address.number, address.complement)
+                        .filter { it.isNotBlank() }.joinToString(", "))
+                    if (address.cep.isNotBlank()) Text("CEP: ${address.cep}")
+                }
+                if (input.description.isNotBlank()) {
+                    Text("Descrição", style = MaterialTheme.typography.titleSmall)
+                    Text(input.description)
+                }
+            }
+            TextButton(
+                onClick = { expanded = !expanded },
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) {
+                Text(if (expanded) "Mostrar menos" else "Mostrar mais")
+                Icon(
+                    if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ListingFeedGallery(
+    listing: Listing,
+    loadImage: suspend (Listing, String) -> ByteArray
+) {
+    val paths = listing.imagePaths
+    if (paths.isEmpty()) {
+        Box(
+            Modifier.fillMaxWidth().height(180.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Filled.BrokenImage, contentDescription = null)
+                Text("Anúncio sem fotos")
+            }
+        }
+        return
+    }
+    val pager = rememberPagerState(pageCount = { paths.size })
+    Column {
+        HorizontalPager(
+            state = pager,
+            modifier = Modifier.fillMaxWidth().height(280.dp),
+            key = { paths[it] }
+        ) { page ->
+            PublishedListingPhoto(
+                listing = listing,
+                path = paths[page],
+                position = page,
+                loadImage = loadImage
+            )
+        }
+        if (paths.size > 1) {
+            Row(
+                Modifier.fillMaxWidth().padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)
+            ) {
+                paths.indices.forEach { index -> PagerIndicator(index == pager.currentPage) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PublishedListingPhoto(
+    listing: Listing,
+    path: String,
+    position: Int,
+    loadImage: suspend (Listing, String) -> ByteArray
+) {
+    var retry by remember(path) { mutableStateOf(0) }
+    var failed by remember(path) { mutableStateOf(false) }
+    val bytes by produceState<ByteArray?>(null, path, retry) {
+        failed = false
+        value = null
+        try {
+            value = loadImage(listing, path)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            failed = true
+        }
+    }
+    val context = LocalContext.current
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        when {
+            bytes != null -> {
+                val request = remember(bytes, context) {
+                    ImageRequest.Builder(context)
+                        .data(bytes)
+                        .diskCachePolicy(CachePolicy.DISABLED)
+                        .memoryCachePolicy(CachePolicy.DISABLED)
+                        .build()
+                }
+                AsyncImage(
+                    model = request,
+                    contentDescription = "Foto ${position + 1} do anúncio",
+                    contentScale = ContentScale.Crop,
+                    error = rememberVectorPainter(Icons.Filled.BrokenImage),
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            failed -> TextButton(onClick = { retry++ }) { Text("Recarregar foto") }
+            else -> CircularProgressIndicator(Modifier.size(32.dp))
+        }
+    }
 }

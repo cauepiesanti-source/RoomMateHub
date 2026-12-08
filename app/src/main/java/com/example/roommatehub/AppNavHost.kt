@@ -6,7 +6,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.roommatehub.ui.screens.*
 import com.example.roommatehub.utils.Screens
-import com.example.roommatehub.utils.ListingDataClass
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,37 +27,6 @@ import com.example.roommatehub.ui.biometric.BiometricGateViewModel
 import com.example.roommatehub.ui.biometric.BiometricEnableOffer
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
-//---------Dados para teste do listing-----------//
-private val images = listOf (
-    Pair(R.drawable.imagem_ap, "imagem_1"),
-    Pair(R.drawable.imagem_ap2, "imagem_2"),
-    Pair(R.drawable.imagem_ap3, "imagem_3"),
-    Pair(R.drawable.imagem_ap4, "imagem_4"),
-    Pair(R.drawable.imagem_ap2, "imagem_5"),
-    Pair(R.drawable.imagem_ap3, "imagem_6"),
-    Pair(R.drawable.imagem_ap4, "imagem_7"),
-    Pair(R.drawable.imagem_ap2, "imagem_8"),
-    Pair(R.drawable.imagem_ap3, "imagem_9"),
-    Pair(R.drawable.imagem_ap4, "imagem_10")
-)
-private val listingDataValues  = Pair(
-    listOf(
-        "Curitiba",
-        "Centro",
-        "135m²"
-    ),
-    listOf(
-        "Cauê Piesanti dos Santos",
-        "23",
-        "Masculino"
-    )
-)
-
-//---------Dados para teste do listing feed--------//
-
-private val listing = ListingDataClass(images,listingDataValues)
-private val listingList = listOf(listing,listing,listing,listing,listing)
-
 @Composable
 fun AppNavHost(
     sessionViewModel: SessionViewModel,
@@ -221,6 +189,7 @@ private fun AuthenticatedNavHost(
                 composable(Screens.TENANT_MAIN_SCREEN) {
                     TenantMainScreen(
                         navController = navController,
+                        viewerId = session.uid,
                         onSignOut = onSignOut
                     )
                 }
@@ -239,6 +208,7 @@ private fun AuthenticatedNavHost(
                 composable(Screens.OWNER_MAIN_SCREEN) {
                     OwnerMainScreen(
                         navController = navController,
+                        ownerId = session.uid,
                         onSignOut = onSignOut
                     )
                 }

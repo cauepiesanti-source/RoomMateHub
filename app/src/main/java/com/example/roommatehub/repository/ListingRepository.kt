@@ -1,16 +1,24 @@
 package com.example.roommatehub.repository
 
 import android.content.ContentResolver
+import android.util.LruCache
 import com.example.roommatehub.data.*
 import com.example.roommatehub.utils.MAX_IMAGES
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.storage.FirebaseStorage
 import com.google.firebase.storage.StorageException
 import com.google.firebase.storage.StorageMetadata
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -52,6 +60,11 @@ sealed interface ListingSaveResult {
     ) : ListingSaveResult
 }
 
+data class ListingFeedSnapshot(
+    val listings: List<Listing>,
+    val fromCache: Boolean
+)
+
 private data class Resolution(
     val committed: Boolean,
     val current: Listing?
@@ -66,6 +79,79 @@ class ListingRepository(
         FirebaseStorage.getInstance()
 ) {
     private val listings = firestore.collection("listings")
+
+    // Per-repository, bounded in-memory cache. Published photo paths are immutable.
+    private val feedImages = object : LruCache<String, ByteArray>(20 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: ByteArray): Int = value.size
+    }
+    private val feedImageSlots = Semaphore(3)
+
+    private fun requireVerifiedViewer(viewerId: String) {
+        val user = auth.currentUser
+        require(user?.uid == viewerId && user.isEmailVerified) {
+            "Sessão não disponível ou e-mail não verificado."
+        }
+    }
+
+    /**
+     * Firestore rules are not filters: both queries explicitly restrict status.
+     * The owner query is additionally restricted to the current authenticated UID.
+     */
+    fun observePublishedListings(
+        viewerId: String,
+        ownOnly: Boolean
+    ): Flow<ListingFeedSnapshot> = callbackFlow {
+        requireVerifiedViewer(viewerId)
+
+        var query: Query = listings.whereEqualTo("status", ListingStatus.ACTIVE.name)
+        if (ownOnly) query = query.whereEqualTo("ownerId", viewerId)
+        query = query.orderBy("createdAt", Query.Direction.DESCENDING)
+
+        val registration = query.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+            if (error != null) {
+                close(error)
+            } else if (snapshot != null) {
+                try {
+                    requireVerifiedViewer(viewerId)
+                    val results = snapshot.documents.map(Listing::fromDocument)
+                    check(results.all {
+                        it.status == ListingStatus.ACTIVE && (!ownOnly || it.ownerId == viewerId)
+                    })
+                    trySend(ListingFeedSnapshot(results, snapshot.metadata.isFromCache))
+                } catch (exception: Exception) {
+                    close(exception)
+                }
+            }
+        }
+        awaitClose { registration.remove() }
+    }
+
+    /**
+     * Read published images with the signed-in SDK, never through public download URLs.
+     * Server-side Storage rules remain the authorization boundary.
+     */
+    suspend fun loadPublishedImage(
+        viewerId: String,
+        listing: Listing,
+        storagePath: String
+    ): ByteArray {
+        requireVerifiedViewer(viewerId)
+        require(listing.status == ListingStatus.ACTIVE)
+        require(storagePath in listing.imagePaths)
+        require(storagePath.startsWith("listing-images/${listing.ownerId}/${listing.id}/"))
+        feedImages.get(storagePath)?.let { return it }
+
+        return feedImageSlots.withPermit {
+            requireVerifiedViewer(viewerId)
+            feedImages.get(storagePath)?.let { return@withPermit it }
+            val bytes = storage.reference.child(storagePath)
+                .getBytes(MAX_LISTING_IMAGE_BYTES.toLong())
+                .await()
+            requireVerifiedViewer(viewerId)
+            feedImages.put(storagePath, bytes)
+            bytes
+        }
+    }
 
     private fun checkUid(ownerId: String) {
         require(auth.currentUser?.uid == ownerId) {
