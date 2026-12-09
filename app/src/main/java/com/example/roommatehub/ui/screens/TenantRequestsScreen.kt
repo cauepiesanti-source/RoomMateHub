@@ -188,7 +188,7 @@ private fun ContactPanel(row: InterestRow, now: Long, vm: RequestsViewModel) {
             loading = true
             try {
                 val result = vm.contact(row)
-                if (!started || result.deadlineElapsed <= SystemClock.elapsedRealtime()) {
+                if (!started || requested == 0 || result.deadlineElapsed <= SystemClock.elapsedRealtime()) {
                     contact = null
                     break
                 }
@@ -222,12 +222,23 @@ private fun ContactPanel(row: InterestRow, now: Long, vm: RequestsViewModel) {
             }
         }
         message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        if (contact == null) {
-            RoomMateSecondaryButton(
-                text = if (loading) "Consultando..." else "Ver contato",
-                enabled = started && !loading, onClick = { requested++ },
-                modifier = Modifier.fillMaxWidth(), minHeight = Dim.compactActionHeight
-            )
-        }
+        RoomMateSecondaryButton(
+            text = when {
+                contact != null -> "Ocultar contato"
+                loading -> "Consultando..."
+                else -> "Ver contato"
+            },
+            enabled = started && (contact != null || !loading),
+            onClick = {
+                if (contact != null) {
+                    requested = 0
+                    contact = null
+                    message = null
+                } else {
+                    requested++
+                }
+            },
+            modifier = Modifier.fillMaxWidth(), minHeight = Dim.compactActionHeight
+        )
     }
 }
