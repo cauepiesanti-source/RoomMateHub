@@ -4,6 +4,7 @@ const { getAuth } = require("firebase-admin/auth");
 const { onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { defineSecret } = require("firebase-functions/params");
 const { randomUUID, createHmac } = require("node:crypto");
+const { setTimeout: sleep } = require("node:timers/promises");
 const p = require("./email-policy");
 const { approvalEmail } = require("./email-template");
 const { sendEmail, TIMEOUT_MS } = require("./brevo");
@@ -17,7 +18,7 @@ const safeAccount = user => !!user && !user.disabled && user.emailVerified === t
     typeof user.email === "string" && user.email.length <= 320 && user.email.includes("@");
 
 function makeWorker({db, auth = getAuth(), getKey = () => brevoKey.value(), send = sendEmail,
-    clock = Date.now}) {
+    clock = Date.now, pause = sleep}) {
     async function claim(ref, expected) {
         // Auth is read immediately before the transaction; never use a client-supplied address.
         const initial = (await ref.get()).data();
@@ -45,7 +46,8 @@ function makeWorker({db, auth = getAuth(), getKey = () => brevoKey.value(), send
             }
             const payload = {sender:SENDER,to:[{email:account.email}],
                 ...approvalEmail({firstName:profile.get("personalData.firstName"),listing,deadline:p.ms(job.contactExpiresAt)}),
-                headers:{IdempotencyKey:job.generationId}};
+                // JSON member is case-sensitive: uppercase failed a real deduplication test.
+                headers:{idempotencyKey:job.generationId}};
             // HMAC prevents storing a plain address/content fingerprint. Key rotation safely
             // stops a retry whose previous payload can no longer be authenticated.
             const hash = createHmac("sha256",key).update(JSON.stringify(payload)).digest("hex");
@@ -65,7 +67,8 @@ function makeWorker({db, auth = getAuth(), getKey = () => brevoKey.value(), send
             const patch = {status:"PROCESSING",attempts:job.attempts+1,leaseToken:token,
                 leaseUntil:stamp(checkAt+p.LEASE_MS),nextAttemptAt:stamp(checkAt+p.LEASE_MS),
                 firstAttemptAt:job.firstAttemptAt || stamp(checkAt),
-                uncertainSince:job.uncertainSince || stamp(checkAt),payloadHash:hash};
+                uncertainSince:job.uncertainSince || stamp(checkAt),payloadHash:hash,
+                idempotencyVersion:p.IDEMPOTENCY_VERSION};
             tx.set(quotaRef(db),{attemptTimes:reservation.values});
             tx.update(ref,patch);
             return {job:{...job,...patch,priorUncertainSince:job.uncertainSince},payload,key};
@@ -81,29 +84,35 @@ function makeWorker({db, auth = getAuth(), getKey = () => brevoKey.value(), send
         });
     }
     async function process(ref, expected) {
-        const c = await claim(ref,expected);
-        if (!c) return;
-        // Recheck the live listing and generation after the reservation, immediately
-        // before POST. External acceptance cannot be made atomic with Firestore.
-        const [request, listing, latest] = await db.getAll(
-            db.collection("interestRequests").doc(c.job.requestId),
-            db.collection("listings").doc(c.job.listingId),ref);
-        const now = clock(), current = latest.data();
-        if (!current || current.status !== "PROCESSING" || current.leaseToken !== c.job.leaseToken) return;
-        if (!p.eligible(c.job,request.data(),listing.data(),now) ||
-            now+TIMEOUT_MS >= p.ms(c.job.contactExpiresAt) ||
-            now+TIMEOUT_MS >= p.ms(c.job.uncertainSince)+p.WINDOW_MS ||
-            now+TIMEOUT_MS >= p.ms(c.job.leaseUntil)) {
-            await db.runTransaction(async tx => {
-                const live = (await tx.get(ref)).data();
-                if (live?.leaseToken === c.job.leaseToken && live.status === "PROCESSING")
-                    tx.update(ref,p.blocked({...live,uncertainSince:c.job.priorUncertainSince},"PRE_SEND_INELIGIBLE"));
-            });
-            return;
+        // At most three POST reservations across all invocations. Only ambiguous
+        // results get short in-process retries; explicit 429 waits for recovery.
+        for (let n=0;n<p.MAX_ATTEMPTS;n++) {
+            const c = await claim(ref,expected);
+            if (!c) return;
+            // Recheck the live listing and generation after the reservation, immediately
+            // before POST. External acceptance cannot be made atomic with Firestore.
+            const [request, listing, latest] = await db.getAll(
+                db.collection("interestRequests").doc(c.job.requestId),
+                db.collection("listings").doc(c.job.listingId),ref);
+            const now = clock(), current = latest.data();
+            if (!current || current.status !== "PROCESSING" || current.leaseToken !== c.job.leaseToken) return;
+            if (!p.eligible(c.job,request.data(),listing.data(),now) ||
+                now+TIMEOUT_MS >= p.ms(c.job.contactExpiresAt) ||
+                now+TIMEOUT_MS >= p.ms(c.job.uncertainSince)+p.WINDOW_MS ||
+                now+TIMEOUT_MS >= p.ms(c.job.leaseUntil)) {
+                await db.runTransaction(async tx => {
+                    const live = (await tx.get(ref)).data();
+                    if (live?.leaseToken === c.job.leaseToken && live.status === "PROCESSING")
+                        tx.update(ref,p.blocked({...live,uncertainSince:c.job.priorUncertainSince},"PRE_SEND_INELIGIBLE"));
+                });
+                return;
+            }
+            const result = await send(c.payload,c.key);
+            const patch = await settle(ref,c,result);
+            if (patch) console.info("Interest email result",{status:patch.status,code:patch.lastErrorCode,attempts:c.job.attempts});
+            if (!patch || patch.status !== "RETRY" || result.kind !== "ambiguous") return;
+            await pause(Math.max(0,p.ms(patch.nextAttemptAt)-clock()));
         }
-        const result = await send(c.payload,c.key);
-        const patch = await settle(ref,c,result);
-        if (patch) console.info("Interest email result",{status:patch.status,code:patch.lastErrorCode,attempts:c.job.attempts});
     }
     return {process};
 }

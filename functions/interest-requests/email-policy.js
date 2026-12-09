@@ -5,6 +5,8 @@ const { contactAllowed } = require("./workflow-policy");
 
 const MAX_ATTEMPTS = 3, QUOTA = 280, LEASE_MS = 120000, WINDOW_MS = 600000;
 const RETENTION_MS = 14 * DAY_MS;
+// v2 identifies the empirically validated lowercase Brevo JSON property.
+const IDEMPOTENCY_VERSION = 2;
 const TERMINAL = new Set(["ACCEPTED", "FAILED", "UNCERTAIN", "CANCELLED"]);
 const ms = value => value?.toMillis?.() ?? null;
 const outboxId = (requestId, generationId) => createHash("sha256")
@@ -16,7 +18,8 @@ function newNotification(requestId, r, times, stamp) {
         attempts: 0, dispatchVersion: 1, createdAt: stamp(times.decidedAt),
         contactExpiresAt: stamp(times.contactExpiresAt), nextAttemptAt: stamp(times.decidedAt),
         leaseUntil: null, leaseToken: null, firstAttemptAt: null,
-        uncertainSince: null, payloadHash: null, providerMessageId: null, lastErrorCode: null,
+        uncertainSince: null, payloadHash: null, idempotencyVersion: null,
+        providerMessageId: null, lastErrorCode: null,
         purgeAt: stamp(times.decidedAt + RETENTION_MS)
     };
 }
@@ -29,8 +32,12 @@ function eligible(job, request, listing, now) {
 function stopReason(job, now) {
     if (TERMINAL.has(job.status)) return null;
     const uncertain = ms(job.uncertainSince);
-    // An interrupted reservation may already have reached the individual-send endpoint.
-    if (uncertain !== null) return ["UNCERTAIN", "UNCONFIRMED_ATTEMPT"];
+    // Never replay a potentially accepted POST from an older/unknown payload format.
+    if (uncertain !== null && (job.idempotencyVersion !== IDEMPOTENCY_VERSION ||
+        typeof job.payloadHash !== "string" || !job.payloadHash))
+        return ["UNCERTAIN", "UNVERIFIED_IDEMPOTENCY"];
+    if (uncertain !== null && (now >= uncertain + WINDOW_MS || job.attempts >= MAX_ATTEMPTS))
+        return ["UNCERTAIN", "AMBIGUOUS_LIMIT"];
     if (!(ms(job.contactExpiresAt) > now))
         return [uncertain !== null ? "UNCERTAIN" : "CANCELLED", "CONTACT_EXPIRED"];
     if (job.attempts >= MAX_ATTEMPTS) return ["FAILED", "ATTEMPT_LIMIT"];
@@ -55,21 +62,33 @@ function blocked(job, code) {
     return finished(ms(job.uncertainSince) !== null ? "UNCERTAIN" : "CANCELLED", code);
 }
 function outcome(job, result, now, stamp) {
-    // uncertainSince was set BEFORE the POST. Keep it if a prior POST could
-    // have been accepted, even when a subsequent request fails definitively.
-    const prior = job.priorUncertainSince;
+    // uncertainSince is reserved before POST. A definite rejection clears only
+    // the current attempt's uncertainty, never that of an earlier ambiguous POST.
+    const prior = job.priorUncertainSince ?? null;
+    const ambiguous = result.kind === "ambiguous" ? job.uncertainSince : prior;
+    const uncertain = ms(ambiguous) !== null;
     if (result.kind === "accepted")
         return finished("ACCEPTED", null,
-            {providerMessageId: result.messageId || null, acceptedAt: stamp(now), uncertainSince: null, payloadHash: null});
-    if (result.kind === "duplicate" || result.kind === "ambiguous" || prior != null)
-        return finished("UNCERTAIN", result.code || "UNCONFIRMED_ATTEMPT");
-    if (result.kind !== "retry" || job.attempts >= MAX_ATTEMPTS)
-        return finished("FAILED", result.code, {uncertainSince:null});
-    const next = now + Math.max(job.attempts === 1 ? 60000 : 300000, result.retryAfterMs || 0);
-    if (next >= ms(job.contactExpiresAt))
-        return finished("CANCELLED", result.code, {uncertainSince:null});
-    return {status:"RETRY", lastErrorCode:result.code, nextAttemptAt:stamp(next), leaseUntil:null,
-        leaseToken:null, uncertainSince:null, payloadHash:null};
+            {providerMessageId: result.messageId || null, acceptedAt: stamp(now), uncertainSince: null});
+    // The worker has checked the exact payload HMAC and the time window before POST.
+    // A duplicate on the first attempt is unexpected and is not proof of acceptance.
+    if (result.kind === "duplicate") {
+        if (prior != null && job.idempotencyVersion === IDEMPOTENCY_VERSION &&
+            typeof job.payloadHash === "string" && job.payloadHash &&
+            now < ms(prior) + WINDOW_MS)
+            return finished("ACCEPTED", "IDEMPOTENT_DUPLICATE",
+                {providerMessageId:null, acceptedAt:stamp(now), uncertainSince:null});
+        return finished("UNCERTAIN", "UNEXPECTED_DUPLICATE");
+    }
+    if (!["retry","ambiguous"].includes(result.kind) || job.attempts >= MAX_ATTEMPTS)
+        return finished(uncertain ? "UNCERTAIN" : "FAILED", result.code, {uncertainSince:ambiguous});
+    const wait = result.kind === "ambiguous" ? (job.attempts === 1 ? 2000 : 5000)
+        : Math.max(job.attempts === 1 ? 60000 : 300000, result.retryAfterMs || 0);
+    const next = now + wait;
+    if (next >= ms(job.contactExpiresAt) || (uncertain && next >= ms(ambiguous) + WINDOW_MS))
+        return finished(uncertain ? "UNCERTAIN" : "CANCELLED", result.code, {uncertainSince:ambiguous});
+    return {status:"RETRY",lastErrorCode:result.code,nextAttemptAt:stamp(next),
+        leaseUntil:null,leaseToken:null,uncertainSince:ambiguous,payloadHash:uncertain ? job.payloadHash : null};
 }
-module.exports = {MAX_ATTEMPTS, QUOTA, LEASE_MS, WINDOW_MS, RETENTION_MS, TERMINAL, ms,
+module.exports = {MAX_ATTEMPTS, QUOTA, LEASE_MS, WINDOW_MS, RETENTION_MS, IDEMPOTENCY_VERSION, TERMINAL, ms,
     outboxId, newNotification, eligible, stopReason, due, quotaReservation, finished, blocked, outcome};

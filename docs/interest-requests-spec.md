@@ -89,11 +89,23 @@ de limpeza continua sem acesso ao segredo. O controle emailOutboxControl/rolling
 cada tentativa HTTP atomicamente com o lease; máximo 280 em janela móvel de 24h. Não é contador
 de créditos Brevo e não cobre outros clientes da mesma conta. Ambas as coleções negadas ao Android.
 
-Máximo de 3 tentativas quando a resposta permite retry (429), lease de 120s e POST de 10s.
-No teste do envio individual com o payload desta versão, dois POSTs idênticos foram entregues.
-Timeout, 5xx, duplicidade inesperada e reserva abandonada encerram em UNCERTAIN, sem novo POST.
-A reserva anterior pode ter sido aceita mesmo se o processo não conseguiu registrar o resultado.
-HTTP 429 usa backoff mínimo de 1/5min e recuperação horária; 5xx/timeouts são ambíguos.
+Máximo de 3 tentativas totais, lease de 120s e POST de 10s.
+Nos testes reais relatados pelo operador em 09/12/2026, headers.IdempotencyKey (I maiúsculo)
+produziu duas entregas; headers.idempotencyKey (i minúsculo) produziu uma entrega e HTTP 400
+duplicate_parameter na repetição imediata do mesmo payload individual. O código utiliza
+exclusivamente a propriedade minúscula e o generationId (UUID).
+A duração real da janela ainda não foi medida. Validar repetição com o mesmo payload/UUID
+após pelo menos 10 minutos antes de publicar decideInterest; se falhar, manter a política
+conservadora sem reenvio ambíguo do commit 401ee1a e interromper o deploy para revisão.
+Timeout/5xx têm retries de 2/5s, com janela interna de 10min desde a primeira reserva incerta,
+sem renovar a janela. Considerar o timeout HTTP antes de cada POST. Uma reserva abandonada
+pode ser recuperada somente dentro da janela, com versão de idempotência 2 e HMAC idêntico
+do payload (incluindo endereço atual); caso contrário, UNCERTAIN. A reserva anterior pode ter
+sido aceita mesmo sem registro do resultado. Duplicidade após tentativa ambígua verificada
+é registrada como ACCEPTED com motivo IDEMPOTENT_DUPLICATE, sem inventar messageId.
+Duplicidade inesperada na primeira tentativa encerra em UNCERTAIN. HTTP 429 usa backoff
+mínimo de 1/5min e recuperação horária; se havia ambiguidade anterior, não apaga sua janela
+nem seu HMAC. A recuperação horária nunca reenvia após o limite de 10min.
 Nenhum endereço do destinatário ou corpo é persistido; consulta Auth e perfil a cada tentativa.
 ACCEPTED não significa entregue. Sem webhook, link, imagem ou tracking próprio.
 Verificar no painel desativação de tracking, remetente efetivo, ativação e idempotência real

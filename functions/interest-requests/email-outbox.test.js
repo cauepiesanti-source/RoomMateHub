@@ -59,14 +59,17 @@ test("unverified account and deleting listing are never sent",async()=>{
         assert.equal(f.calls(),0);assert.equal(f.job().status,"CANCELLED");
     }
 });
-test("ambiguous individual POST stops immediately without a second reservation",async()=>{
+test("ambiguous retries use lowercase key, identical payload and stop at three",async()=>{
     const bodies=[];
     const f=fixture({send:async payload=>{bodies.push(payload);return {kind:"ambiguous",code:"NETWORK_OR_TIMEOUT"};}});
     await f.worker.process(f.ref,1);
-    assert.equal(f.calls(),1);assert.equal(f.job().status,"UNCERTAIN");
-    assert.equal(bodies.length,1);
+    assert.equal(f.calls(),3);assert.equal(f.job().status,"UNCERTAIN");
+    assert.equal(bodies.length,3);
+    assert.deepEqual(bodies[0].headers,{idempotencyKey:"g"});
+    assert.deepEqual(bodies[0],bodies[1]);assert.deepEqual(bodies[1],bodies[2]);
     assert.ok(!JSON.stringify(f.job()).includes("test@example.invalid"));
-    await f.worker.process(f.ref,1);assert.equal(f.calls(),1);
+    assert.equal(f.map.get("emailOutboxControl/rollingQuota").attemptTimes.length,3);
+    await f.worker.process(f.ref,1);assert.equal(f.calls(),3);
 });
 test("payload changes after ambiguity prohibit another POST",async()=>{
     const f=fixture({send:async(payload,n,map)=>{
@@ -88,7 +91,8 @@ test("rate limiting keeps approval and waits until next eligible dispatch",async
 test("expired lease beyond idempotency window is never resent",async()=>{
     const start=Date.UTC(2026,11,9,12), stamp=Timestamp.fromMillis;
     const f=fixture({start,jobPatch:{status:"PROCESSING",attempts:1,
-        nextAttemptAt:stamp(start-1),leaseUntil:stamp(start-1),uncertainSince:stamp(start-600001)}});
+        nextAttemptAt:stamp(start-1),leaseUntil:stamp(start-1),uncertainSince:stamp(start-600001),
+        idempotencyVersion:p.IDEMPOTENCY_VERSION,payloadHash:"h"}});
     await f.worker.process(f.ref,1);assert.equal(f.calls(),0);assert.equal(f.job().status,"UNCERTAIN");
 });
 test("local quota blocks POST and does not spend attempt",async()=>{
@@ -96,4 +100,60 @@ test("local quota blocks POST and does not spend attempt",async()=>{
     const f=fixture({start});f.map.set("emailOutboxControl/rollingQuota",{attemptTimes:Array(280).fill(start-3600000)});
     await f.worker.process(f.ref,1);
     assert.equal(f.calls(),0);assert.equal(f.job().status,"RETRY");assert.equal(f.job().attempts,0);
+});
+
+test("lost response then duplicate confirms prior acceptance without inventing message ID",async()=>{
+    const bodies=[];
+    const f=fixture({send:async(payload,n)=>{
+        bodies.push(payload);
+        return n===1?{kind:"ambiguous",code:"NETWORK_OR_TIMEOUT"}:{kind:"duplicate",code:"DUPLICATE_PARAMETER"};
+    }});
+    await f.worker.process(f.ref,1);
+    assert.equal(f.calls(),2);assert.deepEqual(bodies[0],bodies[1]);
+    assert.equal(f.job().status,"ACCEPTED");assert.equal(f.job().providerMessageId,null);
+    assert.equal(f.job().lastErrorCode,"IDEMPOTENT_DUPLICATE");
+    await f.worker.process(f.ref,1);assert.equal(f.calls(),2);
+});
+test("unexpected duplicate on first attempt is uncertain, not accepted",async()=>{
+    const f=fixture({send:async()=>({kind:"duplicate",code:"DUPLICATE_PARAMETER"})});
+    await f.worker.process(f.ref,1);
+    assert.equal(f.calls(),1);assert.equal(f.job().status,"UNCERTAIN");
+});
+test("429 after ambiguity preserves original window and never retries outside it",async()=>{
+    const f=fixture({send:async(payload,n)=>n===1?{kind:"ambiguous",code:"HTTP_503"}:{kind:"retry",code:"HTTP_429"}});
+    await f.worker.process(f.ref,1);
+    assert.equal(f.calls(),2);assert.equal(f.job().status,"RETRY");
+    assert.equal(p.ms(f.job().uncertainSince),Date.UTC(2026,11,9,12));
+    f.advance(p.WINDOW_MS);await f.worker.process(f.ref,1);
+    assert.equal(f.calls(),2);assert.equal(f.job().status,"UNCERTAIN");
+});
+test("abandoned legacy reservation without verified lowercase version is never resent",async()=>{
+    const start=Date.UTC(2026,11,9,12),stamp=Timestamp.fromMillis;
+    const f=fixture({start,jobPatch:{status:"PROCESSING",attempts:1,
+        nextAttemptAt:stamp(start-1),leaseUntil:stamp(start-1),uncertainSince:stamp(start-120000),payloadHash:"old"}});
+    await f.worker.process(f.ref,1);
+    assert.equal(f.calls(),0);assert.equal(f.job().lastErrorCode,"UNVERIFIED_IDEMPOTENCY");
+});
+test("expired lease with verified version but changed payload is never resent",async()=>{
+    const start=Date.UTC(2026,11,9,12),stamp=Timestamp.fromMillis;
+    const f=fixture({start,jobPatch:{status:"PROCESSING",attempts:1,
+        nextAttemptAt:stamp(start-1),leaseUntil:stamp(start-1),uncertainSince:stamp(start-120000),
+        idempotencyVersion:p.IDEMPOTENCY_VERSION,payloadHash:"different"}});
+    await f.worker.process(f.ref,1);
+    assert.equal(f.calls(),0);assert.equal(f.job().status,"UNCERTAIN");
+});
+test("retry after lease recovery uses the same key and original window",async()=>{
+    // Simulate an interruption after reservation and before settling the POST.
+    const bodies=[];
+    const f=fixture({send:async(payload,n)=>{
+        bodies.push(payload);
+        if(n===1) throw new Error("simulated interruption");
+        return {kind:"duplicate",code:"DUPLICATE_PARAMETER"};
+    }});
+    await assert.rejects(f.worker.process(f.ref,1));
+    assert.equal(f.job().status,"PROCESSING");
+    f.advance(p.LEASE_MS-1);await f.worker.process(f.ref,1);assert.equal(f.calls(),1);
+    f.advance(1);await f.worker.process(f.ref,1);
+    assert.equal(f.calls(),2);assert.deepEqual(bodies[0],bodies[1]);
+    assert.equal(f.job().status,"ACCEPTED");
 });

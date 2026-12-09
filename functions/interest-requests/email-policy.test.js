@@ -31,14 +31,20 @@ test("rolling quota counts all reservations; releases at exact boundary",()=>{
     assert.deepEqual(p.quotaReservation(times,now),{allowed:false,next:now+86400000});
     assert.ok(p.quotaReservation(times,now+86400000).allowed);
 });
-test("ambiguous results and abandoned reservations stop retries",()=>{
-    const a={...job,attempts:1,uncertainSince:stamp(now),priorUncertainSince:null,payloadHash:"h"};
+test("verified ambiguous retries and abandoned reservations are bounded",()=>{
+    const a={...job,attempts:1,uncertainSince:stamp(now),priorUncertainSince:null,payloadHash:"h",
+        idempotencyVersion:p.IDEMPOTENCY_VERSION};
     const retry=p.outcome(a,{kind:"ambiguous",code:"TIMEOUT"},now,stamp);
-    assert.equal(retry.status,"UNCERTAIN");assert.equal(retry.nextAttemptAt,null);
+    assert.equal(retry.status,"RETRY");assert.equal(p.ms(retry.nextAttemptAt),now+2000);
+    assert.equal(p.ms(retry.uncertainSince),now);
     assert.equal(p.outcome({...a,attempts:3},{kind:"ambiguous",code:"TIMEOUT"},now,stamp).status,"UNCERTAIN");
-    assert.equal(p.stopReason({...a,status:"PROCESSING"},now+120000)[0],"UNCERTAIN");
+    assert.equal(p.stopReason({...a,status:"PROCESSING"},now+120000),null);
+    assert.equal(p.stopReason({...a,status:"PROCESSING"},now+p.WINDOW_MS)[0],"UNCERTAIN");
+    assert.equal(p.stopReason({...a,idempotencyVersion:null},now+1)[1],"UNVERIFIED_IDEMPOTENCY");
     assert.equal(p.outcome({...a,priorUncertainSince:stamp(now)},{kind:"permanent",code:"HTTP_401"},now,stamp).status,"UNCERTAIN");
-    assert.equal(p.outcome({...a,priorUncertainSince:stamp(now)},{kind:"duplicate"},now,stamp).status,"UNCERTAIN");
+    assert.equal(p.outcome({...a,priorUncertainSince:stamp(now)},{kind:"duplicate"},now,stamp).status,"ACCEPTED");
+    assert.equal(p.outcome({...a,priorUncertainSince:stamp(now)},{kind:"duplicate"},now+p.WINDOW_MS,stamp).status,"UNCERTAIN");
+    assert.equal(p.outcome(a,{kind:"duplicate"},now,stamp).status,"UNCERTAIN");
 });
 test("definite failures and rate limits do not leave false ambiguity",()=>{
     const a={...job,attempts:1,uncertainSince:stamp(now),priorUncertainSince:null};
@@ -46,4 +52,13 @@ test("definite failures and rate limits do not leave false ambiguity",()=>{
     const retry=p.outcome(a,{kind:"retry",code:"HTTP_429",retryAfterMs:90000},now,stamp);
     assert.equal(retry.uncertainSince,null);assert.equal(p.ms(retry.nextAttemptAt),now+90000);
     assert.equal(p.outcome({...a,attempts:3},{kind:"retry",code:"HTTP_429"},now,stamp).status,"FAILED");
+});
+
+test("429 cannot discard previous uncertainty or extend the deduplication window",()=>{
+    const a={...job,attempts:2,uncertainSince:stamp(now),priorUncertainSince:stamp(now),
+        idempotencyVersion:p.IDEMPOTENCY_VERSION,payloadHash:"h"};
+    const retry=p.outcome(a,{kind:"retry",code:"HTTP_429"},now+2000,stamp);
+    assert.equal(retry.status,"RETRY");assert.equal(p.ms(retry.uncertainSince),now);
+    assert.equal(retry.payloadHash,"h");
+    assert.equal(p.outcome(a,{kind:"retry",code:"HTTP_429",retryAfterMs:p.WINDOW_MS},now,stamp).status,"UNCERTAIN");
 });
