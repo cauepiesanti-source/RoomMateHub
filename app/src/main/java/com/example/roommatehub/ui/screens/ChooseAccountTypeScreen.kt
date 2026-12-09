@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AddHome
 import androidx.compose.material.icons.filled.Search
@@ -27,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +36,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.roommatehub.ui.components.RoomMateBackButton
+import com.example.roommatehub.ui.theme.RoomMateDimensions as Dim
 import com.example.roommatehub.ui.theme.RoomMateHubTheme
 import com.example.roommatehub.utils.Screens
 
@@ -47,7 +47,7 @@ fun ChooseAccountTypeScreen(navController: NavController, modifier: Modifier = M
         modifier = modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = Dim.screenPadding),
         contentAlignment = Alignment.TopCenter
     ) {
         val viewportHeight = maxHeight
@@ -55,7 +55,7 @@ fun ChooseAccountTypeScreen(navController: NavController, modifier: Modifier = M
 
         Column(
             modifier = Modifier
-                .widthIn(max = 480.dp)
+                .widthIn(max = Dim.contentMaxWidth)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .heightIn(min = viewportHeight)
@@ -69,27 +69,15 @@ fun ChooseAccountTypeScreen(navController: NavController, modifier: Modifier = M
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // The global settings icon remains at the opposite side of this row.
-                TextButton(
+                RoomMateBackButton(
                     onClick = {
                         if (!navController.popBackStack(Screens.ENTRY_SCREEN, inclusive = false)) {
                             navController.navigate(Screens.ENTRY_SCREEN) {
                                 launchSingleTop = true
                             }
                         }
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = null
-                        )
-                        Text("Voltar")
                     }
-                }
+                )
 
                 Text(
                     text = "Como você deseja usar o RoomMateHub?",
@@ -144,7 +132,7 @@ private fun AccountTypeCard(
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(Dim.cardRadius),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer

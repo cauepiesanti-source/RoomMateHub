@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -15,17 +14,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +33,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.roommatehub.ui.components.RoomMatePrimaryButton
+import com.example.roommatehub.ui.components.RoomMateSecondaryButton
+import com.example.roommatehub.ui.theme.RoomMateDimensions as Dim
 import com.example.roommatehub.ui.theme.RoomMateHubTheme
 import com.example.roommatehub.utils.Screens
 
@@ -46,23 +45,22 @@ fun EntryScreen(navController: NavController, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = Dim.screenPadding),
         contentAlignment = Alignment.TopCenter
     ) {
         // Keep the actions near the bottom on tall screens, but allow scrolling
         // on compact screens, in landscape or with enlarged system fonts.
         val viewportHeight = maxHeight
         val heroHeight = (viewportHeight - 260.dp).coerceAtLeast(220.dp)
-        val buttonShape = RoundedCornerShape(18.dp)
 
         Column(
             modifier = Modifier
-                .widthIn(max = 480.dp)
+                .widthIn(max = Dim.contentMaxWidth)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .heightIn(min = viewportHeight)
                 // PublicAppearanceHost overlays its settings button at the top.
-                .padding(top = 56.dp, bottom = 24.dp),
+                .padding(top = Dim.publicToolbarHeight, bottom = Dim.sectionSpacing),
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -99,33 +97,19 @@ fun EntryScreen(navController: NavController, modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Button(
+                RoomMatePrimaryButton(
+                    text = "Entrar",
                     onClick = { navController.navigate(Screens.LOGIN_SCREEN) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
-                    shape = buttonShape
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Filled.Login, contentDescription = null)
-                        Text("Entrar", style = MaterialTheme.typography.titleMedium)
-                    }
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                    icon = Icons.Filled.Login
+                )
 
-                OutlinedButton(
+                RoomMateSecondaryButton(
+                    text = "Cadastrar",
                     onClick = { navController.navigate(Screens.CHOOSE_ACCOUNT_TYPE_SCREEN) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
-                    shape = buttonShape
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Filled.PersonAdd, contentDescription = null)
-                        Text("Cadastrar", style = MaterialTheme.typography.titleMedium)
-                    }
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                    icon = Icons.Filled.PersonAdd
+                )
             }
         }
     }

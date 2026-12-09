@@ -1,29 +1,30 @@
 package com.example.roommatehub.ui.screens
 
+import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.LockReset
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.roommatehub.ui.components.RoomMateFieldNote
+import com.example.roommatehub.ui.components.RoomMatePrimaryButton
+import com.example.roommatehub.ui.components.RoomMatePublicLayout
+import com.example.roommatehub.ui.components.RoomMateScreenHeader
+import com.example.roommatehub.ui.components.RoomMateTextField
+import com.example.roommatehub.ui.theme.RoomMateDimensions as Dim
 import com.example.roommatehub.ui.theme.RoomMateHubTheme
 import com.example.roommatehub.utils.MAX_EMAIL_ADD_LENGTH
 import com.example.roommatehub.utils.Screens
@@ -65,7 +66,7 @@ fun RecoveryPasswordRequestScreen(
 }
 
 @Composable
-private fun RecoveryPasswordRequestContent(
+internal fun RecoveryPasswordRequestContent(
     email: String,
     state: PasswordResetState,
     onEmailChange: (String) -> Unit,
@@ -75,138 +76,91 @@ private fun RecoveryPasswordRequestContent(
 ) {
     val sending = state == PasswordResetState.Sending
     val error = state as? PasswordResetState.Error
+    val invalidEmail = (email.isNotEmpty() && !validateAccountEmail(email)) ||
+        error?.inputError == true
+    val counterHighlighted = email.length == MAX_EMAIL_ADD_LENGTH || invalidEmail
 
-    val invalidEmail =
-        (email.isNotEmpty() && !validateAccountEmail(email)) ||
-                error?.inputError == true
-
-    val counterHighlighted =
-        email.length == MAX_EMAIL_ADD_LENGTH || invalidEmail
-
-    Column(
-        modifier = modifier.fillMaxSize()
-    ) {
-        Button(
-            modifier = Modifier.padding(
-                start = 15.dp,
-                top = 50.dp
-            ),
-            onClick = onBack
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Voltar"
+    RoomMatePublicLayout(modifier = modifier, onBack = onBack) {
+        if (state == PasswordResetState.Success) {
+            RoomMateScreenHeader(
+                title = "Solicitação enviada",
+                description = "Se houver uma conta associada a este endereço, você receberá um email com as instruções para redefinir sua senha.",
+                icon = Icons.Filled.CheckCircle,
+                centered = true
             )
-        }
-
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            if (state == PasswordResetState.Success) {
-                Text(
-                    text = "Solicitação enviada",
-                    style = MaterialTheme.typography.titleLarge,
-                    textAlign = TextAlign.Center
-                )
-
-                Text(
-                    text =
-                        "Se houver uma conta associada a este " +
-                                "endereço, você receberá um email com " +
-                                "as instruções para redefinir sua senha.",
-                    modifier = Modifier.padding(
-                        horizontal = 24.dp,
-                        vertical = 16.dp
-                    ),
-                    textAlign = TextAlign.Center
-                )
-
-                Button(
-                    onClick = onBack,
-                    modifier = Modifier.padding(top = 10.dp)
-                ) {
-                    Text("Voltar ao login")
-                }
-            } else {
-                TextField(
-                    value = email,
-                    onValueChange = onEmailChange,
-                    placeholder = { Text("email") },
-                    enabled = !sending,
-                    singleLine = true,
-                    isError = invalidEmail,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Email
+            RoomMatePrimaryButton(
+                text = "Voltar ao login",
+                onClick = onBack,
+                modifier = Modifier.fillMaxWidth()
+            )
+        } else {
+            RoomMateScreenHeader(
+                title = "Recuperar senha",
+                description = "Informe o e-mail da sua conta para receber as instruções de recuperação.",
+                icon = Icons.Filled.LockReset,
+                centered = true
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(Dim.actionSpacing)
+            ) {
+                Column {
+                    RoomMateTextField(
+                        value = email,
+                        onValueChange = onEmailChange,
+                        label = "E-mail",
+                        enabled = !sending,
+                        isError = invalidEmail,
+                        leadingIcon = Icons.Filled.Email,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
                     )
-                )
-
-                Text(
-                    text = if (invalidEmail) {
-                        "Endereço de email inválido"
-                    } else {
-                        "${email.length}/$MAX_EMAIL_ADD_LENGTH"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (counterHighlighted) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    fontWeight = if (counterHighlighted) {
-                        FontWeight.Bold
-                    } else {
-                        FontWeight.SemiBold
-                    },
-                    modifier = Modifier
-                        .align(Alignment.End)
-                        .padding(end = 70.dp)
-                )
-
+                    RoomMateFieldNote(
+                        text = if (invalidEmail) "Endereço de email inválido"
+                            else "${email.length}/$MAX_EMAIL_ADD_LENGTH",
+                        highlighted = counterHighlighted
+                    )
+                }
                 if (error != null && !error.inputError) {
                     Text(
                         text = error.message,
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(
-                            horizontal = 24.dp,
-                            vertical = 8.dp
-                        )
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
-
-                Button(
-                    modifier = Modifier.padding(top = 10.dp),
+                RoomMatePrimaryButton(
+                    text = if (sending) "Enviando..." else "Enviar instruções",
+                    onClick = onSend,
+                    modifier = Modifier.fillMaxWidth(),
                     enabled = !sending,
-                    onClick = onSend
-                ) {
-                    Text(
-                        if (sending) {
-                            "Enviando..."
-                        } else {
-                            "Enviar instruções"
-                        }
-                    )
-                }
+                    loading = sending
+                )
             }
         }
     }
 }
 
-@Preview(showBackground = true)
+@Preview(name = "Claro", showBackground = true, widthDp = 393, heightDp = 851)
+@Preview(name = "Escuro", showBackground = true, widthDp = 393, heightDp = 851,
+    uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 fun RecoveryPasswordRequestScreenPreview() {
-    RoomMateHubTheme {
-        Surface {
-            RecoveryPasswordRequestContent(
-                email = "",
-                state = PasswordResetState.Idle,
-                onEmailChange = {},
-                onSend = {},
-                onBack = {}
-            )
-        }
+    RoomMateHubTheme(dynamicColor = false) {
+        RecoveryPasswordRequestContent(
+            email = "", state = PasswordResetState.Idle,
+            onEmailChange = {}, onSend = {}, onBack = {}
+        )
+    }
+}
+
+@Preview(name = "Solicitação enviada", showBackground = true, widthDp = 393, heightDp = 851)
+@Composable
+private fun RecoveryPasswordSuccessPreview() {
+    RoomMateHubTheme(dynamicColor = false) {
+        RecoveryPasswordRequestContent(
+            email = "usuario@example.com", state = PasswordResetState.Success,
+            onEmailChange = {}, onSend = {}, onBack = {}
+        )
     }
 }
