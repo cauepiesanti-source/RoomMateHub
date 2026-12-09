@@ -31,6 +31,14 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Fila e controle de franquia exclusivos do backend.
+    match /emailOutbox/{id} {
+      allow read, write: if false;
+    }
+    match /emailOutboxControl/{id} {
+      allow read, write: if false;
+    }
+
     // Exclusivo do Admin SDK; nunca acessível ao cliente.
     match /pendingAccountCleanup/{userId} {
       allow read, write: if false;

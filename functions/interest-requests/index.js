@@ -105,3 +105,4 @@ exports.getInterestStates = onCall(options, async (call) => {
 Object.assign(exports, require("./workflow").build({ db, options, verifiedUid, requireTenant, assertPair }));
 
 Object.assign(exports, require("./cleanup").build({ db, options, verifiedUid }));
+Object.assign(exports, require("./email-outbox").build({ db, options }));

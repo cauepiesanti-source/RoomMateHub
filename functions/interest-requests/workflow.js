@@ -5,6 +5,8 @@ const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { pairId, validListingId } = require("./policy");
 const { historyRecord, canDecide, contactAllowed, projectTenant, decisionTimes } = require("./workflow-policy");
 
+const { outboxId, newNotification } = require("./email-policy");
+
 const PAGE = 50;
 const validKey = key => typeof key === "string" && /^[a-f0-9]{64}$/.test(key);
 const validGeneration = gen => typeof gen === "string" && /^[a-f0-9-]{36}$/.test(gen);
@@ -94,6 +96,10 @@ function build({db, options, verifiedUid, requireTenant}) {
                     expiresAt: Timestamp.fromMillis(times.expiresAt),
                     contactExpiresAt: times.contactExpiresAt == null ? null : Timestamp.fromMillis(times.contactExpiresAt)
                 });
+                if (decision === "APPROVED") {
+                    tx.create(db.collection("emailOutbox").doc(outboxId(requestId, generationId)),
+                        newNotification(requestId, r, times, Timestamp.fromMillis));
+                }
                 if (decision === "REJECTED") {
                     tx.set(rejections.doc(pairId(r.tenantId, r.listingId)), {
                         tenantId: r.tenantId, listingId: r.listingId

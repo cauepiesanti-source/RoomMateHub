@@ -71,3 +71,44 @@ Para testar exclusão use um cliente que contenha `cf57607` ou posterior. O clie
 ## Histórico após exclusão
 
 O timestamp de servidor `updatedAt` da transição irreversível para `DELETING` fixa `listingDeletedAt` e, para pendentes vigentes, `closedAt` e `expiresAt` (+7 dias). Decisões conservam seus prazos. O resumo contém somente título e localidade. A limpeza horária e a finalização compartilham o arquivamento idempotente; a limpeza física respeita a geração e a expiração. As consultas continuam restritas aos participantes. Fotos são removidas pelo fluxo Android existente.
+
+## Notificações de aprovação — Outbox / Brevo
+
+Somente APPROVED cria emailOutbox/{sha256(tipo, requestId, generationId)} atomicamente com a decisão.
+O Android não muda. processInterestEmail é trigger Firestore v2 onDocumentWritten,
+us-central1, Node 22, 256 MiB, min 0/max 1, concorrência 1, timeout 120 s; reage apenas à criação
+ou mudança de dispatchVersion. Scheduler existente recupera registros devidos e purga em 14 dias
+após aprovação; não usa o segredo. Sem novo job. Consulta de fila usa índices de campo único
+nextAttemptAt, purgeAt e listingId com ordem implícita por documento; sem índice composto novo.
+
+A identidade roommatehub-email tem apenas datastore.databases.get, datastore.entities.get/create/update
+e firebaseauth.users.get como permissões candidatas (confirmar transações e quota no ambiente real);
+secretAccessor somente em BREVO_API_KEY. Verificar identidade Eventarc, run.invoker no serviço
+individual, eventarc.eventReceiver e agentes gerenciados; não conceder Owner/Editor. A identidade
+de limpeza continua sem acesso ao segredo. O controle emailOutboxControl/rollingQuota reserva
+cada tentativa HTTP atomicamente com o lease; máximo 280 em janela móvel de 24h. Não é contador
+de créditos Brevo e não cobre outros clientes da mesma conta. Ambas as coleções negadas ao Android.
+
+Máximo 3 tentativas, lease 120s, POST 10s, retries ambíguos de 2/5s dentro de janela conservadora
+de 10min com mesmo IdempotencyKey (generationId) e HMAC do payload; resposta duplicate_parameter
+só é considerada aceitação se havia tentativa ambígua anterior. Sem reenvio após janela;
+interrupção depois da reserva é tratada conservadoramente como possível aceitação.
+HTTP 429 usa backoff mínimo de 1/5min e recuperação horária; 5xx/timeouts são ambíguos.
+Nenhum endereço do destinatário ou corpo é persistido; consulta Auth e perfil a cada tentativa.
+ACCEPTED não significa entregue. Sem webhook, link, imagem ou tracking próprio.
+Verificar no painel desativação de tracking, remetente efetivo, ativação e idempotência real
+do endpoint individual ANTES de uso além das contas de teste. Fontes:
+https://developers.brevo.com/reference/send-transac-email
+https://developers.brevo.com/changelog/2021/11/10
+https://developers.brevo.com/docs/heterogenous-versions-batch-emails
+
+A exclusão tenta cancelar PENDING/RETRY na finalização, no máximo 300 documentos por chamada;
+falha nessa etapa não impede a exclusão. A recuperação trata o restante. PROCESSING pode estar
+em voo, portanto não é sobrescrito. DELETING/ausência/geração inválida e prazo original são revalidados antes do POST,
+e pela recuperação. Não há atomicidade entre a última leitura e a aceitação externa.
+O e-mail informa o horário de Brasília e não contém o contato. Entrega tardia pelo provedor é possível.
+Não repetir registros UNCERTAIN manualmente sem investigação do painel.
+
+Deploy somente após validação local (npm ci, npm test, emulator e mocks), verificação do banco
+e IAM, regras e trigger. Publicar processInterestEmail antes de decideInterest; preservar
+os jobs e demais funções. Não publicar todo o projeto indiscriminadamente.

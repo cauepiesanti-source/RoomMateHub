@@ -6,6 +6,7 @@ const { validListingId } = require("./policy");
 
 const { archiveFields } = require("./workflow-policy");
 const { FieldPath } = require("firebase-admin/firestore");
+const { recover, cancelForListing, purge } = require("./email-outbox");
 const BATCH = 100;
 
 function build({db, options, verifiedUid}) {
@@ -59,6 +60,9 @@ function build({db, options, verifiedUid}) {
             throw new HttpsError("failed-precondition", "Anúncio não está em exclusão.");
         try {
             await archive(listingId, uid, true);
+            // Email housekeeping must never block the existing deletion flow.
+            try { await cancelForListing(db, listingId); }
+            catch { console.warn("Falha ao cancelar notificações; recuperação agendada"); }
         } catch (e) {
             // Two devices may finalize concurrently; absent means already done.
             if (!(await listings.doc(listingId).get()).exists) return {ok:true};
@@ -116,6 +120,9 @@ function build({db, options, verifiedUid}) {
             try { await archive(listing.id, listing.get("ownerId")); }
             catch (e) { failures++; console.warn("Falha na limpeza de solicitações", e.code || e.name); }
         }
+        // Recover independently; no Brevo credentials or outbound HTTP here.
+        try { await recover(db); } catch { failures++; console.warn("Falha na recuperação de notificações"); }
+        try { await purge(db); } catch { failures++; console.warn("Falha na limpeza de notificações"); }
         console.info("Limpeza de solicitações", { removed, deletingListings: deleting.length, failures });
         if (failures) throw new Error("Limpeza parcial; nova tentativa na próxima execução.");
     });
