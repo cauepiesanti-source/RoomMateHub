@@ -1,0 +1,11 @@
+{
+  "title": "RoomMateHub interest cleanup",
+  "includedPermissions": [
+    "datastore.databases.get",
+    "datastore.entities.delete",
+    "datastore.entities.get",
+    "datastore.entities.list",
+    "datastore.entities.update"
+  ],
+  "stage": "GA"
+}

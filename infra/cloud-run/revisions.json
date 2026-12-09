@@ -1,0 +1,431 @@
+{
+  "functions": [
+    {
+      "name": "manifestInterest",
+      "codebase": "interest-requests",
+      "state": "ACTIVE",
+      "runtime": "nodejs22",
+      "entryPoint": "manifestInterest",
+      "build": "projects/215632660321/locations/us-central1/builds/7c2b0c84-b2cd-4c64-ae9c-9cdc57c90932",
+      "source": {
+        "bucket": "gcf-v2-sources-215632660321-us-central1",
+        "object": "manifestInterest/function-source.zip",
+        "generation": "1796778243439852"
+      },
+      "buildIdentity": "projects/roommatehub-74f2f/serviceAccounts/215632660321-compute@developer.gserviceaccount.com",
+      "cliHash": "dae1d9c7a879659dc8df1f44e25f13f98a748756",
+      "service": "projects/roommatehub-74f2f/locations/us-central1/services/manifestinterest",
+      "revision": "manifestinterest-00002-yih",
+      "serviceAccountEmail": "roommatehub-interests@roommatehub-74f2f.iam.gserviceaccount.com",
+      "timeoutSeconds": 60,
+      "availableMemory": "256Mi",
+      "availableCpu": "1",
+      "maxInstanceCount": 3,
+      "maxInstanceRequestConcurrency": 80,
+      "ingressSettings": "ALLOW_ALL",
+      "minInstances": 0
+    },
+    {
+      "name": "cleanup-unverified-accounts",
+      "codebase": null,
+      "state": "ACTIVE",
+      "runtime": "nodejs22",
+      "entryPoint": "cleanupUnverifiedAccounts",
+      "build": "projects/215632660321/locations/us-central1/builds/68efb01e-65bb-411e-88e0-b71b90636ce8",
+      "source": {
+        "bucket": "gcf-v2-sources-215632660321-us-central1",
+        "object": "cleanup-unverified-accounts/function-source.zip",
+        "generation": "1796657162127766"
+      },
+      "buildIdentity": "projects/roommatehub-74f2f/serviceAccounts/roommatehub-cleanup-build@roommatehub-74f2f.iam.gserviceaccount.com",
+      "service": "projects/roommatehub-74f2f/locations/us-central1/services/cleanup-unverified-accounts",
+      "revision": "cleanup-unverified-accounts-00001-tuf",
+      "serviceAccountEmail": "roommatehub-cleanup-ro@roommatehub-74f2f.iam.gserviceaccount.com",
+      "timeoutSeconds": 540,
+      "availableMemory": "256M",
+      "availableCpu": "0.1666",
+      "maxInstanceCount": 1,
+      "maxInstanceRequestConcurrency": 1,
+      "ingressSettings": "ALLOW_INTERNAL_ONLY",
+      "minInstances": 0
+    },
+    {
+      "name": "processInterestEmail",
+      "codebase": "interest-requests",
+      "state": "ACTIVE",
+      "runtime": "nodejs22",
+      "entryPoint": "processInterestEmail",
+      "build": "projects/215632660321/locations/us-central1/builds/653d04c5-7bb2-4a32-8495-5068c35675ae",
+      "source": {
+        "bucket": "gcf-v2-sources-215632660321-us-central1",
+        "object": "processInterestEmail/function-source.zip",
+        "generation": "1796788108741241"
+      },
+      "buildIdentity": "projects/roommatehub-74f2f/serviceAccounts/215632660321-compute@developer.gserviceaccount.com",
+      "cliHash": "bda8fb446248977e84f3add8de557cf7ac2a5ccd",
+      "service": "projects/roommatehub-74f2f/locations/us-central1/services/processinterestemail",
+      "revision": "processinterestemail-00001-qak",
+      "serviceAccountEmail": "roommatehub-email@roommatehub-74f2f.iam.gserviceaccount.com",
+      "timeoutSeconds": 120,
+      "availableMemory": "256Mi",
+      "availableCpu": "1",
+      "maxInstanceCount": 1,
+      "maxInstanceRequestConcurrency": 1,
+      "ingressSettings": "ALLOW_ALL",
+      "secretEnvironmentVariables": [
+        {
+          "key": "BREVO_API_KEY",
+          "projectId": "roommatehub-74f2f",
+          "secret": "BREVO_API_KEY",
+          "version": "1"
+        }
+      ],
+      "minInstances": 0
+    },
+    {
+      "name": "cleanupExpiredInterests",
+      "codebase": "interest-requests",
+      "state": "ACTIVE",
+      "runtime": "nodejs22",
+      "entryPoint": "cleanupExpiredInterests",
+      "build": "projects/215632660321/locations/us-central1/builds/705c8b63-787b-43fe-a548-46a502a0bd9b",
+      "source": {
+        "bucket": "gcf-v2-sources-215632660321-us-central1",
+        "object": "cleanupExpiredInterests/function-source.zip",
+        "generation": "1796788261276769"
+      },
+      "buildIdentity": "projects/roommatehub-74f2f/serviceAccounts/215632660321-compute@developer.gserviceaccount.com",
+      "cliHash": "fe145f389d636162f79d91b33ceb4c8a101f33c7",
+      "service": "projects/roommatehub-74f2f/locations/us-central1/services/cleanupexpiredinterests",
+      "revision": "cleanupexpiredinterests-00003-roq",
+      "serviceAccountEmail": "roommatehub-interest-cleanup@roommatehub-74f2f.iam.gserviceaccount.com",
+      "timeoutSeconds": 120,
+      "availableMemory": "256Mi",
+      "availableCpu": "1",
+      "maxInstanceCount": 1,
+      "maxInstanceRequestConcurrency": 80,
+      "ingressSettings": "ALLOW_ALL",
+      "minInstances": 0
+    },
+    {
+      "name": "finalizeListingDeletion",
+      "codebase": "interest-requests",
+      "state": "ACTIVE",
+      "runtime": "nodejs22",
+      "entryPoint": "finalizeListingDeletion",
+      "build": "projects/215632660321/locations/us-central1/builds/da751859-4cca-4d92-8602-ae5256f05a2b",
+      "source": {
+        "bucket": "gcf-v2-sources-215632660321-us-central1",
+        "object": "finalizeListingDeletion/function-source.zip",
+        "generation": "1796788350025941"
+      },
+      "buildIdentity": "projects/roommatehub-74f2f/serviceAccounts/215632660321-compute@developer.gserviceaccount.com",
+      "cliHash": "fe145f389d636162f79d91b33ceb4c8a101f33c7",
+      "service": "projects/roommatehub-74f2f/locations/us-central1/services/finalizelistingdeletion",
+      "revision": "finalizelistingdeletion-00003-rud",
+      "serviceAccountEmail": "roommatehub-interests@roommatehub-74f2f.iam.gserviceaccount.com",
+      "timeoutSeconds": 120,
+      "availableMemory": "256Mi",
+      "availableCpu": "1",
+      "maxInstanceCount": 3,
+      "maxInstanceRequestConcurrency": 80,
+      "ingressSettings": "ALLOW_ALL",
+      "minInstances": 0
+    },
+    {
+      "name": "getOwnerContact",
+      "codebase": "interest-requests",
+      "state": "ACTIVE",
+      "runtime": "nodejs22",
+      "entryPoint": "getOwnerContact",
+      "build": "projects/215632660321/locations/us-central1/builds/7c2b0c84-b2cd-4c64-ae9c-9cdc57c90932",
+      "source": {
+        "bucket": "gcf-v2-sources-215632660321-us-central1",
+        "object": "getOwnerContact/function-source.zip",
+        "generation": "1796778283408041"
+      },
+      "buildIdentity": "projects/roommatehub-74f2f/serviceAccounts/215632660321-compute@developer.gserviceaccount.com",
+      "cliHash": "dae1d9c7a879659dc8df1f44e25f13f98a748756",
+      "service": "projects/roommatehub-74f2f/locations/us-central1/services/getownercontact",
+      "revision": "getownercontact-00002-wow",
+      "serviceAccountEmail": "roommatehub-interests@roommatehub-74f2f.iam.gserviceaccount.com",
+      "timeoutSeconds": 60,
+      "availableMemory": "256Mi",
+      "availableCpu": "1",
+      "maxInstanceCount": 3,
+      "maxInstanceRequestConcurrency": 80,
+      "ingressSettings": "ALLOW_ALL",
+      "minInstances": 0
+    },
+    {
+      "name": "getInterestStates",
+      "codebase": "interest-requests",
+      "state": "ACTIVE",
+      "runtime": "nodejs22",
+      "entryPoint": "getInterestStates",
+      "build": "projects/215632660321/locations/us-central1/builds/7c2b0c84-b2cd-4c64-ae9c-9cdc57c90932",
+      "source": {
+        "bucket": "gcf-v2-sources-215632660321-us-central1",
+        "object": "getInterestStates/function-source.zip",
+        "generation": "1796778283260136"
+      },
+      "buildIdentity": "projects/roommatehub-74f2f/serviceAccounts/215632660321-compute@developer.gserviceaccount.com",
+      "cliHash": "dae1d9c7a879659dc8df1f44e25f13f98a748756",
+      "service": "projects/roommatehub-74f2f/locations/us-central1/services/getintereststates",
+      "revision": "getintereststates-00002-yis",
+      "serviceAccountEmail": "roommatehub-interests@roommatehub-74f2f.iam.gserviceaccount.com",
+      "timeoutSeconds": 60,
+      "availableMemory": "256Mi",
+      "availableCpu": "1",
+      "maxInstanceCount": 3,
+      "maxInstanceRequestConcurrency": 80,
+      "ingressSettings": "ALLOW_ALL",
+      "minInstances": 0
+    },
+    {
+      "name": "decideInterest",
+      "codebase": "interest-requests",
+      "state": "ACTIVE",
+      "runtime": "nodejs22",
+      "entryPoint": "decideInterest",
+      "build": "projects/215632660321/locations/us-central1/builds/d245fa15-7b68-4fa8-99e9-639ea0d90148",
+      "source": {
+        "bucket": "gcf-v2-sources-215632660321-us-central1",
+        "object": "decideInterest/function-source.zip",
+        "generation": "1796788430930740"
+      },
+      "buildIdentity": "projects/roommatehub-74f2f/serviceAccounts/215632660321-compute@developer.gserviceaccount.com",
+      "cliHash": "fe145f389d636162f79d91b33ceb4c8a101f33c7",
+      "service": "projects/roommatehub-74f2f/locations/us-central1/services/decideinterest",
+      "revision": "decideinterest-00003-hef",
+      "serviceAccountEmail": "roommatehub-interests@roommatehub-74f2f.iam.gserviceaccount.com",
+      "timeoutSeconds": 60,
+      "availableMemory": "256Mi",
+      "availableCpu": "1",
+      "maxInstanceCount": 3,
+      "maxInstanceRequestConcurrency": 80,
+      "ingressSettings": "ALLOW_ALL",
+      "minInstances": 0
+    },
+    {
+      "name": "listTenantInterests",
+      "codebase": "interest-requests",
+      "state": "ACTIVE",
+      "runtime": "nodejs22",
+      "entryPoint": "listTenantInterests",
+      "build": "projects/215632660321/locations/us-central1/builds/7c2b0c84-b2cd-4c64-ae9c-9cdc57c90932",
+      "source": {
+        "bucket": "gcf-v2-sources-215632660321-us-central1",
+        "object": "listTenantInterests/function-source.zip",
+        "generation": "1796778283419884"
+      },
+      "buildIdentity": "projects/roommatehub-74f2f/serviceAccounts/215632660321-compute@developer.gserviceaccount.com",
+      "cliHash": "dae1d9c7a879659dc8df1f44e25f13f98a748756",
+      "service": "projects/roommatehub-74f2f/locations/us-central1/services/listtenantinterests",
+      "revision": "listtenantinterests-00002-pac",
+      "serviceAccountEmail": "roommatehub-interests@roommatehub-74f2f.iam.gserviceaccount.com",
+      "timeoutSeconds": 60,
+      "availableMemory": "256Mi",
+      "availableCpu": "1",
+      "maxInstanceCount": 3,
+      "maxInstanceRequestConcurrency": 80,
+      "ingressSettings": "ALLOW_ALL",
+      "minInstances": 0
+    },
+    {
+      "name": "cancelInterest",
+      "codebase": "interest-requests",
+      "state": "ACTIVE",
+      "runtime": "nodejs22",
+      "entryPoint": "cancelInterest",
+      "build": "projects/215632660321/locations/us-central1/builds/7c2b0c84-b2cd-4c64-ae9c-9cdc57c90932",
+      "source": {
+        "bucket": "gcf-v2-sources-215632660321-us-central1",
+        "object": "cancelInterest/function-source.zip",
+        "generation": "1796778283336986"
+      },
+      "buildIdentity": "projects/roommatehub-74f2f/serviceAccounts/215632660321-compute@developer.gserviceaccount.com",
+      "cliHash": "dae1d9c7a879659dc8df1f44e25f13f98a748756",
+      "service": "projects/roommatehub-74f2f/locations/us-central1/services/cancelinterest",
+      "revision": "cancelinterest-00002-yaj",
+      "serviceAccountEmail": "roommatehub-interests@roommatehub-74f2f.iam.gserviceaccount.com",
+      "timeoutSeconds": 60,
+      "availableMemory": "256Mi",
+      "availableCpu": "1",
+      "maxInstanceCount": 3,
+      "maxInstanceRequestConcurrency": 80,
+      "ingressSettings": "ALLOW_ALL",
+      "minInstances": 0
+    },
+    {
+      "name": "listOwnerInterests",
+      "codebase": "interest-requests",
+      "state": "ACTIVE",
+      "runtime": "nodejs22",
+      "entryPoint": "listOwnerInterests",
+      "build": "projects/215632660321/locations/us-central1/builds/7c2b0c84-b2cd-4c64-ae9c-9cdc57c90932",
+      "source": {
+        "bucket": "gcf-v2-sources-215632660321-us-central1",
+        "object": "listOwnerInterests/function-source.zip",
+        "generation": "1796778283379036"
+      },
+      "buildIdentity": "projects/roommatehub-74f2f/serviceAccounts/215632660321-compute@developer.gserviceaccount.com",
+      "cliHash": "dae1d9c7a879659dc8df1f44e25f13f98a748756",
+      "service": "projects/roommatehub-74f2f/locations/us-central1/services/listownerinterests",
+      "revision": "listownerinterests-00002-qoj",
+      "serviceAccountEmail": "roommatehub-interests@roommatehub-74f2f.iam.gserviceaccount.com",
+      "timeoutSeconds": 60,
+      "availableMemory": "256Mi",
+      "availableCpu": "1",
+      "maxInstanceCount": 3,
+      "maxInstanceRequestConcurrency": 80,
+      "ingressSettings": "ALLOW_ALL",
+      "minInstances": 0
+    }
+  ],
+  "services": [
+    {
+      "name": "processinterestemail",
+      "revision": "projects/roommatehub-74f2f/locations/us-central1/services/processinterestemail/revisions/processinterestemail-00001-qak",
+      "invokerIamDisabled": false,
+      "bindings": [
+        {
+          "role": "roles/run.invoker",
+          "members": [
+            "serviceAccount:roommatehub-email@roommatehub-74f2f.iam.gserviceaccount.com"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "decideinterest",
+      "revision": "projects/roommatehub-74f2f/locations/us-central1/services/decideinterest/revisions/decideinterest-00003-hef",
+      "invokerIamDisabled": false,
+      "bindings": [
+        {
+          "role": "roles/run.invoker",
+          "members": [
+            "allUsers"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cleanupexpiredinterests",
+      "revision": "projects/roommatehub-74f2f/locations/us-central1/services/cleanupexpiredinterests/revisions/cleanupexpiredinterests-00003-roq",
+      "invokerIamDisabled": false,
+      "bindings": [
+        {
+          "role": "roles/run.invoker",
+          "members": [
+            "serviceAccount:roommatehub-interest-cleanup@roommatehub-74f2f.iam.gserviceaccount.com"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "listownerinterests",
+      "revision": "projects/roommatehub-74f2f/locations/us-central1/services/listownerinterests/revisions/listownerinterests-00002-qoj",
+      "invokerIamDisabled": false,
+      "bindings": [
+        {
+          "role": "roles/run.invoker",
+          "members": [
+            "allUsers"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "getownercontact",
+      "revision": "projects/roommatehub-74f2f/locations/us-central1/services/getownercontact/revisions/getownercontact-00002-wow",
+      "invokerIamDisabled": false,
+      "bindings": [
+        {
+          "role": "roles/run.invoker",
+          "members": [
+            "allUsers"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "finalizelistingdeletion",
+      "revision": "projects/roommatehub-74f2f/locations/us-central1/services/finalizelistingdeletion/revisions/finalizelistingdeletion-00003-rud",
+      "invokerIamDisabled": false,
+      "bindings": [
+        {
+          "role": "roles/run.invoker",
+          "members": [
+            "allUsers"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cancelinterest",
+      "revision": "projects/roommatehub-74f2f/locations/us-central1/services/cancelinterest/revisions/cancelinterest-00002-yaj",
+      "invokerIamDisabled": false,
+      "bindings": [
+        {
+          "role": "roles/run.invoker",
+          "members": [
+            "allUsers"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "listtenantinterests",
+      "revision": "projects/roommatehub-74f2f/locations/us-central1/services/listtenantinterests/revisions/listtenantinterests-00002-pac",
+      "invokerIamDisabled": false,
+      "bindings": [
+        {
+          "role": "roles/run.invoker",
+          "members": [
+            "allUsers"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "getintereststates",
+      "revision": "projects/roommatehub-74f2f/locations/us-central1/services/getintereststates/revisions/getintereststates-00002-yis",
+      "invokerIamDisabled": false,
+      "bindings": [
+        {
+          "role": "roles/run.invoker",
+          "members": [
+            "allUsers"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "manifestinterest",
+      "revision": "projects/roommatehub-74f2f/locations/us-central1/services/manifestinterest/revisions/manifestinterest-00002-yih",
+      "invokerIamDisabled": false,
+      "bindings": [
+        {
+          "role": "roles/run.invoker",
+          "members": [
+            "allUsers"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cleanup-unverified-accounts",
+      "revision": "projects/roommatehub-74f2f/locations/us-central1/services/cleanup-unverified-accounts/revisions/cleanup-unverified-accounts-00001-tuf",
+      "invokerIamDisabled": false,
+      "bindings": [
+        {
+          "role": "roles/run.invoker",
+          "members": [
+            "serviceAccount:roommatehub-scheduler@roommatehub-74f2f.iam.gserviceaccount.com"
+          ]
+        }
+      ]
+    }
+  ]
+}

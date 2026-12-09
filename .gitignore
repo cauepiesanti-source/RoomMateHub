@@ -13,3 +13,16 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Local credentials, emulator output and dependency caches
+node_modules/
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*-firebase-adminsdk-*.json
+service-account*.json
+.runtimeconfig.json
+*-debug.log*
+.firebase/

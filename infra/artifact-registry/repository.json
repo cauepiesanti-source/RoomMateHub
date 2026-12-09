@@ -1,0 +1,27 @@
+{
+  "name": "projects/roommatehub-74f2f/locations/us-central1/repositories/gcf-artifacts",
+  "format": "DOCKER",
+  "cleanupPolicies": {
+    "interest-builds-older-than-14d": {
+      "id": "interest-builds-older-than-14d",
+      "action": "DELETE",
+      "condition": {
+        "tagState": "ANY",
+        "packageNamePrefixes": [
+          "roommatehub--74f2f__us--central1__manifest_interest",
+          "roommatehub--74f2f__us--central1__get_interest_states",
+          "roommatehub--74f2f__us--central1__list_tenant_interests",
+          "roommatehub--74f2f__us--central1__list_owner_interests",
+          "roommatehub--74f2f__us--central1__cancel_interest",
+          "roommatehub--74f2f__us--central1__decide_interest",
+          "roommatehub--74f2f__us--central1__get_owner_contact",
+          "roommatehub--74f2f__us--central1__finalize_listing_deletion",
+          "roommatehub--74f2f__us--central1__cleanup_expired_interests",
+          "roommatehub--74f2f__us--central1__process_interest_email"
+        ],
+        "olderThan": "1209600s"
+      }
+    }
+  },
+  "cleanupPolicyDryRun": false
+}

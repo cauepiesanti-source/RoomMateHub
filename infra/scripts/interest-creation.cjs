@@ -1,0 +1,41 @@
+const assert = require("node:assert/strict");
+const { createRequire } = require("node:module");
+const { resolve } = require("node:path");
+assert.equal(process.env.GCLOUD_PROJECT, "demo-roommatehub");
+assert.match(process.env.FIRESTORE_EMULATOR_HOST || "", /^127\.0\.0\.1:\d+$/);
+const backend = createRequire(resolve("functions/interest-requests/index.js"));
+const { manifestInterest, getInterestStates } = backend("./index");
+const { getFirestore, Timestamp } = backend("firebase-admin/firestore");
+const db = getFirestore();
+
+async function verify() {
+    const listingId = "mockListing";
+    const auth = {uid: "t", token: {email_verified: true}};
+    const data = {listingId, consentVersion: 1, tenantId: "forged", ownerId: "forged"};
+    const submit = () => manifestInterest.run({auth, data});
+    await assert.rejects(manifestInterest.run({auth: null, data}), {code: "unauthenticated"});
+    await assert.rejects(manifestInterest.run({auth: {...auth, token: {email_verified: false}}, data}), {code: "permission-denied"});
+    const listing = db.doc("listings/" + listingId);
+    const profile = db.doc("users/t");
+    await profile.set({accountType: "Owner", personalData: {firstName: "Test", lastName: "User"}});
+    await assert.rejects(submit(), {code: "permission-denied"});
+    await profile.update({accountType: "Tenant"});
+    await assert.rejects(submit(), {code: "failed-precondition"});
+    await listing.set({status: "DELETING", ownerId: "owner"});
+    await assert.rejects(submit(), {code: "failed-precondition"});
+    await listing.update({status: "ACTIVE"});
+    await Promise.all([submit(), submit()]);
+    const requests = await db.collection("interestRequests").get();
+    assert.equal(requests.size, 1);
+    const [request] = requests.docs;
+    assert.equal(request.get("ownerId"), "owner");
+    assert.equal(request.get("tenantId"), "t");
+    await submit();
+    assert.equal((await request.ref.get()).get("generationId"), request.get("generationId"));
+    await request.ref.update({expiresAt: Timestamp.fromMillis(1)});
+    const result = await getInterestStates.run({auth, data: {listingIds: [listingId]}});
+    assert.equal(result.states[0].state, "AVAILABLE");
+    await db.doc("interestRejections/" + request.id).set({tenantId: "t", listingId});
+    assert.equal((await submit()).state, "REJECTED_BLOCKED");
+}
+verify().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => db.terminate());

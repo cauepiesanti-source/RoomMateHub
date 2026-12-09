@@ -1,0 +1,240 @@
+{
+  "accounts": [
+    {
+      "email": "firebase-adminsdk-fbsvc@roommatehub-74f2f.iam.gserviceaccount.com",
+      "displayName": "firebase-adminsdk"
+    },
+    {
+      "email": "roommatehub-cleanup-build@roommatehub-74f2f.iam.gserviceaccount.com",
+      "displayName": "roommatehub-cleanup-build"
+    },
+    {
+      "email": "215632660321-compute@developer.gserviceaccount.com",
+      "displayName": "Default compute service account"
+    },
+    {
+      "email": "roommatehub-email@roommatehub-74f2f.iam.gserviceaccount.com",
+      "displayName": "RoomMateHub approval email worker"
+    },
+    {
+      "email": "roommatehub-74f2f@appspot.gserviceaccount.com",
+      "displayName": "App Engine default service account"
+    },
+    {
+      "email": "roommatehub-interests@roommatehub-74f2f.iam.gserviceaccount.com",
+      "displayName": "RoomMateHub interest requests"
+    },
+    {
+      "email": "roommatehub-scheduler@roommatehub-74f2f.iam.gserviceaccount.com",
+      "displayName": "roommatehub-scheduler"
+    },
+    {
+      "email": "roommatehub-interest-cleanup@roommatehub-74f2f.iam.gserviceaccount.com",
+      "displayName": "RoomMateHub expired interest cleanup"
+    },
+    {
+      "email": "roommatehub-cleanup-ro@roommatehub-74f2f.iam.gserviceaccount.com",
+      "displayName": "roommatehub-cleanup-ro"
+    }
+  ],
+  "bindings": [
+    {
+      "role": "projects/roommatehub-74f2f/roles/roommatehubEmailWorker",
+      "members": [
+        "serviceAccount:roommatehub-email@roommatehub-74f2f.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "projects/roommatehub-74f2f/roles/roommatehubInterestCleanup",
+      "members": [
+        "serviceAccount:roommatehub-interest-cleanup@roommatehub-74f2f.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "projects/roommatehub-74f2f/roles/roommatehubInterestWriter",
+      "members": [
+        "serviceAccount:roommatehub-interests@roommatehub-74f2f.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/artifactregistry.serviceAgent",
+      "members": [
+        "serviceAccount:service-215632660321@gcp-sa-artifactregistry.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/cloudbuild.builds.builder",
+      "members": [
+        "serviceAccount:215632660321@cloudbuild.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/cloudbuild.serviceAgent",
+      "members": [
+        "serviceAccount:service-215632660321@gcp-sa-cloudbuild.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/cloudfunctions.standardServiceAgent",
+      "members": [
+        "serviceAccount:service-215632660321@gcf-admin-robot.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/cloudscheduler.serviceAgent",
+      "members": [
+        "serviceAccount:service-215632660321@gcp-sa-cloudscheduler.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/compute.instanceGroupManagerServiceAgent",
+      "members": [
+        "serviceAccount:215632660321@cloudservices.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/compute.serviceAgent",
+      "members": [
+        "serviceAccount:service-215632660321@compute-system.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/containerregistry.ServiceAgent",
+      "members": [
+        "serviceAccount:service-215632660321@containerregistry.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/datastore.user",
+      "members": [
+        "serviceAccount:roommatehub-cleanup-ro@roommatehub-74f2f.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/editor",
+      "members": [
+        "serviceAccount:215632660321-compute@developer.gserviceaccount.com",
+        "serviceAccount:215632660321@cloudservices.gserviceaccount.com",
+        "serviceAccount:roommatehub-74f2f@appspot.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/eventarc.eventReceiver",
+      "members": [
+        "serviceAccount:215632660321-compute@developer.gserviceaccount.com",
+        "serviceAccount:roommatehub-email@roommatehub-74f2f.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/eventarc.serviceAgent",
+      "members": [
+        "serviceAccount:service-215632660321@gcp-sa-eventarc.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/firebase.managementServiceAgent",
+      "members": [
+        "serviceAccount:service-215632660321@gcp-sa-firebase.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/firebase.sdkAdminServiceAgent",
+      "members": [
+        "serviceAccount:firebase-adminsdk-fbsvc@roommatehub-74f2f.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/firebaseauth.admin",
+      "members": [
+        "serviceAccount:firebase-adminsdk-fbsvc@roommatehub-74f2f.iam.gserviceaccount.com",
+        "serviceAccount:roommatehub-cleanup-ro@roommatehub-74f2f.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/firebasemods.serviceAgent",
+      "members": [
+        "serviceAccount:service-215632660321@gcp-sa-firebasemods.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/firebaserules.firestoreServiceAgent",
+      "members": [
+        "serviceAccount:service-215632660321@gcp-sa-firebasestorage.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/firebaserules.system",
+      "members": [
+        "serviceAccount:service-215632660321@firebase-rules.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/firebasestorage.serviceAgent",
+      "members": [
+        "serviceAccount:service-215632660321@gcp-sa-firebasestorage.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/firestore.serviceAgent",
+      "members": [
+        "serviceAccount:service-215632660321@gcp-sa-firestore.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/iam.serviceAccountTokenCreator",
+      "members": [
+        "serviceAccount:firebase-adminsdk-fbsvc@roommatehub-74f2f.iam.gserviceaccount.com",
+        "serviceAccount:service-215632660321@gcp-sa-pubsub.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/pubsub.serviceAgent",
+      "members": [
+        "serviceAccount:service-215632660321@gcp-sa-pubsub.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/run.builder",
+      "members": [
+        "serviceAccount:roommatehub-cleanup-build@roommatehub-74f2f.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/run.invoker",
+      "members": [
+        "serviceAccount:215632660321-compute@developer.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/run.serviceAgent",
+      "members": [
+        "serviceAccount:service-215632660321@serverless-robot-prod.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/storage.admin",
+      "members": [
+        "serviceAccount:firebase-adminsdk-fbsvc@roommatehub-74f2f.iam.gserviceaccount.com"
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "name": "projects/215632660321/secrets/BREVO_API_KEY",
+      "bindings": [
+        {
+          "role": "roles/secretmanager.secretAccessor",
+          "members": [
+            "serviceAccount:roommatehub-email@roommatehub-74f2f.iam.gserviceaccount.com"
+          ]
+        }
+      ],
+      "versions": [
+        {
+          "name": "projects/215632660321/secrets/BREVO_API_KEY/versions/1",
+          "state": "ENABLED"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+# Segurança
+
+O UID, e-mail verificado e perfil próprio governam a autorização. A alteração de accountType pelo cliente após cadastro é bloqueada. As regras de Firestore e Storage da raiz correspondem às releases publicadas identificadas em infra/project.json. users é privado. interestRequests, interestRejections, emailOutbox, emailOutboxControl e pendingAccountCleanup são operados no servidor. Consultas de contato e projeções do Tenant aplicam limites por participante, geração e prazo. No Storage, o proprietário, estado do anúncio e referência da imagem determinam as operações permitidas.
+
+## Identidades e limites
+
+Os três arquivos de papel em infra/iam enumeram as permissões do writer, da limpeza de interesses e do worker de e-mail. Os bindings de projeto e segredo estão em identities.json e os invocadores por serviço em infra/cloud-run/revisions.json. Esses recortes incluem contas de serviço e acessos públicos, excluem identidades humanas; não são um backup IAM completo. As oito callables aceitam invocação HTTP pública e validam o token no handler. Os dois serviços agendados e o consumidor de eventos exigem IAM. O entregador Eventarc e o runtime do worker usam atualmente a mesma conta roommatehub-email, em responsabilidades distintas. O sender acessa BREVO_API_KEY no recurso individual. A agenda horária não precisa desse acesso.
+
+**Riscos observados.** A conta de execução roommatehub-cleanup-ro possui Firebase Authentication Admin e Cloud Datastore User. O nome não descreve suas capacidades. O job cleanup-unverified-accounts-dryrun envia dryRun=false e pode excluir contas elegíveis. Contas padrão possuem bindings Editor registrados no inventário. Revisão de privilégio mínimo e possíveis mudanças de nomes ou agenda requerem autorização independente. Há uma janela entre a última leitura do Auth e sua exclusão. Considere separadamente as necessidades de recuperação: o banco está sem PITR e sem proteção contra exclusão, e o bucket tem soft delete de sete dias.
+
+## Credenciais e observabilidade
+
+Mantenha credenciais administrativas fora do Android, do Git e dos logs. O google-services.json contém identificadores públicos do cliente. Restrinja o acesso ao segredo por recurso; durante a rotação valide em homologação e atualize a versão vinculada ao worker. Evite registrar destinatários, corpos de e-mail, tokens e payloads de usuários. O projeto utiliza os sinks e buckets padrão do Logging; o inventário registra retenções e métricas personalizadas consultadas. Nenhuma mensagem, documento de usuário ou entrada de log integra o inventário. As opções de rastreamento e a verificação de remetente precisam ser conferidas na conta Brevo.

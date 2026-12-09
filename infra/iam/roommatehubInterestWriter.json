@@ -1,0 +1,13 @@
+{
+  "title": "RoomMateHub interest transaction access",
+  "includedPermissions": [
+    "datastore.databases.get",
+    "datastore.entities.create",
+    "datastore.entities.delete",
+    "datastore.entities.get",
+    "datastore.entities.list",
+    "datastore.entities.update",
+    "firebaseauth.users.get"
+  ],
+  "stage": "GA"
+}

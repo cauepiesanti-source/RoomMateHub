@@ -1,0 +1,11 @@
+{
+  "title": "RoomMateHub email worker",
+  "includedPermissions": [
+    "datastore.databases.get",
+    "datastore.entities.create",
+    "datastore.entities.get",
+    "datastore.entities.update",
+    "firebaseauth.users.get"
+  ],
+  "stage": "GA"
+}

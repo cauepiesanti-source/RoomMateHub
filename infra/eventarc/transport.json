@@ -1,0 +1,47 @@
+{
+  "triggers": [
+    {
+      "name": "projects/roommatehub-74f2f/locations/nam5/triggers/processinterestemail-431748",
+      "serviceAccount": "roommatehub-email@roommatehub-74f2f.iam.gserviceaccount.com",
+      "eventFilters": [
+        {
+          "attribute": "database",
+          "value": "(default)"
+        },
+        {
+          "attribute": "namespace",
+          "value": "(default)"
+        },
+        {
+          "attribute": "document",
+          "value": "emailOutbox/{id}",
+          "operator": "match-path-pattern"
+        },
+        {
+          "attribute": "type",
+          "value": "google.cloud.firestore.document.v1.written"
+        }
+      ],
+      "destination": {
+        "cloudFunction": "projects/roommatehub-74f2f/locations/us-central1/functions/processInterestEmail"
+      },
+      "transport": {
+        "pubsub": {
+          "topic": "projects/roommatehub-74f2f/topics/eventarc-nam5-processinterestemail-431748-957",
+          "subscription": "projects/roommatehub-74f2f/subscriptions/eventarc-nam5-processinterestemail-431748-sub-647"
+        }
+      }
+    }
+  ],
+  "topics": [
+    "projects/roommatehub-74f2f/topics/eventarc-nam5-processinterestemail-431748-957"
+  ],
+  "subscriptions": [
+    {
+      "name": "projects/roommatehub-74f2f/subscriptions/eventarc-nam5-processinterestemail-431748-sub-647",
+      "topic": "projects/roommatehub-74f2f/topics/eventarc-nam5-processinterestemail-431748-957",
+      "ackDeadlineSeconds": 600,
+      "messageRetentionDuration": "86400s"
+    }
+  ]
+}

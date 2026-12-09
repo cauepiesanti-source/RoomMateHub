@@ -1,0 +1,233 @@
+{
+  "auth": {
+    "email": {
+      "enabled": true,
+      "passwordRequired": true
+    },
+    "anonymous": false,
+    "emailPrivacyConfig": {
+      "enableImprovedEmailPrivacy": true
+    },
+    "authorizedDomains": [
+      "localhost",
+      "roommatehub-74f2f.firebaseapp.com",
+      "roommatehub-74f2f.web.app"
+    ],
+    "mfa": "DISABLED"
+  },
+  "bucket": {
+    "name": "roommatehub-74f2f.firebasestorage.app",
+    "location": "US-EAST1",
+    "storageClass": "STANDARD",
+    "iamConfiguration": {
+      "bucketPolicyOnly": {
+        "enabled": false
+      },
+      "uniformBucketLevelAccess": {
+        "enabled": false
+      },
+      "publicAccessPrevention": "inherited"
+    },
+    "softDeletePolicy": {
+      "retentionDurationSeconds": "604800",
+      "effectiveTime": "2026-12-07T20:33:21.977Z"
+    }
+  },
+  "bucketIam": [],
+  "database": {
+    "name": "projects/roommatehub-74f2f/databases/(default)",
+    "locationId": "nam5",
+    "type": "FIRESTORE_NATIVE",
+    "databaseEdition": "STANDARD",
+    "concurrencyMode": "PESSIMISTIC",
+    "pointInTimeRecoveryEnablement": "POINT_IN_TIME_RECOVERY_DISABLED",
+    "deleteProtectionState": "DELETE_PROTECTION_DISABLED"
+  },
+  "rules": [
+    {
+      "file": "firestore.rules",
+      "release": "projects/roommatehub-74f2f/rulesets/318df53c-4963-4580-bef8-99db8257130d",
+      "normalizedSha256": "e8aa7855c533a05719ca87879c334c196d608d2d42957f197dd9601fe9a45c2a",
+      "matches": true
+    },
+    {
+      "file": "storage.rules",
+      "release": "projects/roommatehub-74f2f/rulesets/22b2d315-5057-4129-b7af-22841c60be42",
+      "normalizedSha256": "b961f020957be17ddaeedfbde0b311e7ea572e39021e58205699a2c2e6d24b17",
+      "matches": true
+    }
+  ],
+  "indexes": [
+    {
+      "name": "projects/roommatehub-74f2f/databases/(default)/collectionGroups/interestRequests/indexes/CICAgJim14AK",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "tenantId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "expiresAt",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "ASCENDING"
+        }
+      ],
+      "state": "READY",
+      "density": "SPARSE_ALL"
+    },
+    {
+      "name": "projects/roommatehub-74f2f/databases/(default)/collectionGroups/listings/indexes/CICAgOjXh4EK",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "ownerId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "DESCENDING"
+        }
+      ],
+      "state": "READY",
+      "density": "SPARSE_ALL"
+    },
+    {
+      "name": "projects/roommatehub-74f2f/databases/(default)/collectionGroups/interestRequests/indexes/CICAgJjF9oIK",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "ownerId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "expiresAt",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "ASCENDING"
+        }
+      ],
+      "state": "READY",
+      "density": "SPARSE_ALL"
+    },
+    {
+      "name": "projects/roommatehub-74f2f/databases/(default)/collectionGroups/listings/indexes/CICAgJiUpoMK",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "DESCENDING"
+        }
+      ],
+      "state": "READY",
+      "density": "SPARSE_ALL"
+    }
+  ],
+  "fieldOverrides": [
+    "projects/roommatehub-74f2f/databases/(default)/collectionGroups/__default__/fields/*"
+  ],
+  "apis": [
+    "analyticshub.googleapis.com",
+    "appengine.googleapis.com",
+    "appoptimize.googleapis.com",
+    "artifactregistry.googleapis.com",
+    "backupdr.googleapis.com",
+    "bigquery.googleapis.com",
+    "bigqueryconnection.googleapis.com",
+    "bigquerydatapolicy.googleapis.com",
+    "bigquerydatatransfer.googleapis.com",
+    "bigquerymigration.googleapis.com",
+    "bigqueryreservation.googleapis.com",
+    "bigquerystorage.googleapis.com",
+    "cloudapis.googleapis.com",
+    "cloudbilling.googleapis.com",
+    "cloudbuild.googleapis.com",
+    "cloudfunctions.googleapis.com",
+    "cloudresourcemanager.googleapis.com",
+    "cloudscheduler.googleapis.com",
+    "cloudtrace.googleapis.com",
+    "compute.googleapis.com",
+    "containerregistry.googleapis.com",
+    "dataform.googleapis.com",
+    "dataplex.googleapis.com",
+    "datastore.googleapis.com",
+    "deploymentmanager.googleapis.com",
+    "developerknowledge.googleapis.com",
+    "eventarc.googleapis.com",
+    "fcm.googleapis.com",
+    "fcmregistrations.googleapis.com",
+    "firebase.googleapis.com",
+    "firebaseappdistribution.googleapis.com",
+    "firebaseextensions.googleapis.com",
+    "firebasehosting.googleapis.com",
+    "firebaseinstallations.googleapis.com",
+    "firebaseremoteconfig.googleapis.com",
+    "firebaseremoteconfigrealtime.googleapis.com",
+    "firebaserules.googleapis.com",
+    "firebasestorage.googleapis.com",
+    "firestore.googleapis.com",
+    "iam.googleapis.com",
+    "iamcredentials.googleapis.com",
+    "identitytoolkit.googleapis.com",
+    "logging.googleapis.com",
+    "monitoring.googleapis.com",
+    "oslogin.googleapis.com",
+    "pubsub.googleapis.com",
+    "run.googleapis.com",
+    "runtimeconfig.googleapis.com",
+    "secretmanager.googleapis.com",
+    "securetoken.googleapis.com",
+    "servicemanagement.googleapis.com",
+    "servicenetworking.googleapis.com",
+    "serviceusage.googleapis.com",
+    "source.googleapis.com",
+    "sql-component.googleapis.com",
+    "storage-api.googleapis.com",
+    "storage-component.googleapis.com",
+    "storage.googleapis.com",
+    "telemetry.googleapis.com",
+    "testing.googleapis.com"
+  ],
+  "logMetrics": [],
+  "logBuckets": [
+    {
+      "name": "projects/roommatehub-74f2f/locations/global/buckets/_Default",
+      "retentionDays": 30
+    },
+    {
+      "name": "projects/roommatehub-74f2f/locations/global/buckets/_Required",
+      "retentionDays": 400,
+      "locked": true
+    }
+  ],
+  "logSinks": [
+    {
+      "name": "_Required",
+      "destination": "logging.googleapis.com/projects/roommatehub-74f2f/locations/global/buckets/_Required"
+    },
+    {
+      "name": "_Default",
+      "destination": "logging.googleapis.com/projects/roommatehub-74f2f/locations/global/buckets/_Default"
+    }
+  ]
+}
