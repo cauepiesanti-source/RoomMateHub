@@ -74,6 +74,7 @@ fun TenantRequestsScreen(uid: String) {
     val busy by vm.busy.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     var pending by remember { mutableStateOf(true) }
+    var historyFilter by remember { mutableStateOf(RequestStatusFilter.ALL) }
     var confirm by remember { mutableStateOf<InterestRow?>(null) }
     val now = requestClock()
     RequestsAutoRefresh(vm)
@@ -99,13 +100,31 @@ fun TenantRequestsScreen(uid: String) {
             }
             message?.let { Text(it) }
         }
+        if (!pending) {
+            item {
+                RequestStatusDropdown(historyFilter, includeClosed = true,
+                    onChange = { historyFilter = it })
+            }
+        }
         when(val current = state) {
             RequestsState.Loading -> item { CircularProgressIndicator() }
             is RequestsState.Failed -> item { Text(current.message, color = MaterialTheme.colorScheme.error) }
             is RequestsState.Ready -> {
-                val rows = current.rows.filter { it.serverDeadlineElapsed > now && (it.status == InterestState.PENDING) == pending }
-                    .sortedByDescending { it.closedAt ?: it.decidedAt ?: it.createdAt }
-                if (rows.isEmpty()) item { Text(if (pending) "Nenhuma solicitação pendente." else "Nenhuma decisão nos últimos 7 dias.") }
+                val rows = current.rows.filter {
+                    it.serverDeadlineElapsed > now && if (pending) {
+                        !it.listingDeleted && it.status == InterestState.PENDING
+                    } else {
+                        it.status in setOf(InterestState.APPROVED, InterestState.REJECTED, InterestState.CLOSED) &&
+                            historyFilter.matches(it.status)
+                    }
+                }.sortedByDescending { it.closedAt ?: it.decidedAt ?: it.createdAt }
+                if (rows.isEmpty()) item {
+                    Text(when {
+                        pending -> "Nenhuma solicitação pendente."
+                        historyFilter != RequestStatusFilter.ALL -> "Nenhuma solicitação com este status nos últimos 7 dias."
+                        else -> "Nenhuma decisão nos últimos 7 dias."
+                    })
+                }
                 items(rows, key = { it.requestId + it.generationId }) { row ->
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

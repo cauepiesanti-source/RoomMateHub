@@ -37,7 +37,8 @@ import com.example.roommatehub.utils.components.PagerIndicator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import java.math.BigDecimal
 import java.text.NumberFormat
@@ -70,6 +71,7 @@ fun ListingsFeedScreen(
     val listingIds = readyFeed?.listings?.map { it.id }?.distinct()?.sorted().orEmpty()
     val fromCache = readyFeed?.fromCache ?: true
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val manualRefresh = remember(vm) { MutableStateFlow(0L) }
     var confirmInterest by remember(viewerId, ownOnly) { mutableStateOf<Listing?>(null) }
 
     LaunchedEffect(vm, listingIds, fromCache, lifecycle) {
@@ -79,16 +81,24 @@ fun ListingsFeedScreen(
                 // manifestation and use bounded exponential retry on errors.
                 var retryDelay = 5_000L
                 while (true) {
+                    val handledRefresh = manualRefresh.value
                     vm.refreshInterests(listingIds)
                     if (vm.interestMessage.value == null) {
                         retryDelay = 5_000L
-                        val failure = withTimeoutOrNull(60_000L) {
-                            vm.interestMessage.filterNotNull().first()
+                        // A manual request wakes the same loop, resetting the
+                        // automatic interval without launching a second query.
+                        withTimeoutOrNull(60_000L) {
+                            combine(manualRefresh, vm.interestMessage) { request, error ->
+                                request != handledRefresh || error != null
+                            }.first { it }
                         }
-                        if (failure == null) continue
+                        if (manualRefresh.value != handledRefresh || vm.interestMessage.value == null) continue
                     }
-                    delay(retryDelay)
-                    retryDelay = (retryDelay * 2).coerceAtMost(60_000L)
+                    // Manual refresh can also interrupt the error backoff.
+                    val requested = withTimeoutOrNull(retryDelay) {
+                        manualRefresh.first { it != handledRefresh }
+                    }
+                    retryDelay = if (requested != null) 5_000L else (retryDelay * 2).coerceAtMost(60_000L)
                 }
             }
         }
@@ -206,6 +216,16 @@ fun ListingsFeedScreen(
                 }
             }
             is ListingsFeedState.Ready -> {
+                if (!ownOnly && listingIds.isNotEmpty()) {
+                    item {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            RequestsRefreshButton(
+                                enabled = !current.fromCache && !interestLoading && interestBusy == null,
+                                onClick = { manualRefresh.value += 1L }
+                            )
+                        }
+                    }
+                }
                 if (current.fromCache) {
                     item {
                         Text(

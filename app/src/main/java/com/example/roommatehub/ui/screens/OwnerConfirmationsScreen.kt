@@ -21,6 +21,7 @@ fun OwnerConfirmationScreen(vm: RequestsViewModel) {
     val selectedByTab = remember { mutableStateMapOf<OwnerRequestsTab, String>() }
     var menu by remember { mutableStateOf(false) }
     var tab by remember { mutableStateOf(OwnerRequestsTab.PENDING) }
+    var historyFilter by remember { mutableStateOf(RequestStatusFilter.ALL) }
     var confirm by remember { mutableStateOf<Pair<InterestRow, Boolean>?>(null) }
     val now = requestClock()
     val groups = ownerRequestGroups((state as? RequestsState.Ready)?.rows.orEmpty(), tab, now)
@@ -49,7 +50,13 @@ fun OwnerConfirmationScreen(vm: RequestsViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OwnerRequestsTab.entries.forEach { option ->
                     FilterChip(selected = tab == option,
-                        onClick = { menu = false; tab = option },
+                        onClick = {
+                            if (tab != option) {
+                                menu = false
+                                tab = option
+                                historyFilter = RequestStatusFilter.ALL
+                            }
+                        },
                         label = { Text(option.label) })
                 }
             }
@@ -83,10 +90,25 @@ fun OwnerConfirmationScreen(vm: RequestsViewModel) {
                         }
                     }
                 }
+                if (tab != OwnerRequestsTab.PENDING && selected != null) {
+                    item {
+                        RequestStatusDropdown(historyFilter,
+                            includeClosed = tab == OwnerRequestsTab.ARCHIVED,
+                            onChange = { historyFilter = it })
+                    }
+                }
+                // Filter only the selected listing's rows, not the selector:
+                // changing status must never switch the listing unexpectedly.
                 val rows = selected?.let { groups[it] }.orEmpty()
                     .let { if (tab == OwnerRequestsTab.PENDING) it.sortedBy { row -> row.createdAt }
-                        else it.sortedByDescending { row -> row.closedAt ?: row.decidedAt ?: row.createdAt } }
-                if (rows.isEmpty()) item { Text(tab.emptyMessage) }
+                        else it.filter { row -> historyFilter.matches(row.status) }
+                            .sortedByDescending { row -> row.closedAt ?: row.decidedAt ?: row.createdAt } }
+                if (rows.isEmpty()) item {
+                    Text(if (selected != null && tab != OwnerRequestsTab.PENDING &&
+                        historyFilter != RequestStatusFilter.ALL)
+                        "Nenhuma solicitação com este status para este anúncio."
+                    else tab.emptyMessage)
+                }
                 items(rows, key = { it.requestId + it.generationId }) { row ->
                     OwnerInterestCard(row, busy, onDecision = { confirm = row to it })
                 }
