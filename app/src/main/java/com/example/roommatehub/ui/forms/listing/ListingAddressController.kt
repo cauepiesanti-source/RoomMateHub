@@ -9,9 +9,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
-import com.example.roommatehub.utils.components.Address
-import com.example.roommatehub.utils.components.findAddressFromCurrentLocation
-import com.example.roommatehub.utils.components.getAddressFromCepAsync
+import com.example.roommatehub.utils.location.Address
+import com.example.roommatehub.utils.location.findAddressFromCurrentLocation
+import com.example.roommatehub.utils.location.getAddressFromCepAsync
 import com.google.android.gms.location.LocationServices
 import java.util.Locale
 

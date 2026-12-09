@@ -19,8 +19,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.roommatehub.utils.opcoes_contato
-import com.example.roommatehub.utils.components.PasswordVisibilityToggle
-import com.example.roommatehub.utils.components.rememberPasswordVisibility
+import com.example.roommatehub.ui.components.PasswordVisibilityToggle
+import com.example.roommatehub.ui.components.rememberPasswordVisibility
 
 internal fun LazyListScope.ownerPersonalDataForm(
     state: OwnerFormState,

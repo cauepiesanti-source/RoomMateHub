@@ -1,4 +1,4 @@
-package com.example.roommatehub.utils.components
+package com.example.roommatehub.ui.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row

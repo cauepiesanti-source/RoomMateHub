@@ -40,8 +40,8 @@ import coil.request.ImageRequest
 import com.example.roommatehub.data.Listing
 import com.example.roommatehub.data.ListingStatus
 import com.example.roommatehub.repository.InterestState
-import com.example.roommatehub.utils.components.InfoItem
-import com.example.roommatehub.utils.components.PagerIndicator
+import com.example.roommatehub.ui.components.InfoItem
+import com.example.roommatehub.ui.components.PagerIndicator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull

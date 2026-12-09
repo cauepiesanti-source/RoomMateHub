@@ -11,7 +11,7 @@ import com.example.roommatehub.ui.screens.LoginContent
 import com.example.roommatehub.ui.screens.PasswordResetState
 import com.example.roommatehub.ui.screens.RecoveryPasswordRequestContent
 import com.example.roommatehub.ui.theme.RoomMateHubTheme
-import com.example.roommatehub.utils.components.rememberPasswordVisibility
+import com.example.roommatehub.ui.components.rememberPasswordVisibility
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

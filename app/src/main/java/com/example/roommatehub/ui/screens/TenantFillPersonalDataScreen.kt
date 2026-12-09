@@ -36,7 +36,7 @@ import com.example.roommatehub.ui.forms.tenant.tenantPersonalDataForm
 import com.example.roommatehub.ui.forms.tenant.tenantPersonalDataLabels as personalDataLabels
 import com.example.roommatehub.ui.theme.RoomMateHubTheme
 import com.example.roommatehub.utils.Screens
-import com.example.roommatehub.utils.components.AccountCreationConfirmationDialog
+import com.example.roommatehub.ui.components.AccountCreationConfirmationDialog
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException

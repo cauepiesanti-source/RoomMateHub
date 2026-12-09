@@ -161,9 +161,6 @@ private fun PublicNavHost(
             )
         }
 
-        composable(Screens.GET_CEP_SCREEN) {
-            GetCEPScreen(navController = navController)
-        }
     }
 }
 
@@ -248,9 +245,6 @@ private fun AuthenticatedNavHost(
             }
         }
 
-        composable(Screens.GET_CEP_SCREEN) {
-            GetCEPScreen(navController = navController)
-        }
     }
 }
 

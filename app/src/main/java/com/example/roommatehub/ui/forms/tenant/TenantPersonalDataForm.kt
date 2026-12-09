@@ -43,8 +43,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.VisualTransformation
-import com.example.roommatehub.utils.components.PasswordVisibilityToggle
-import com.example.roommatehub.utils.components.rememberPasswordVisibility
+import com.example.roommatehub.ui.components.PasswordVisibilityToggle
+import com.example.roommatehub.ui.components.rememberPasswordVisibility
 @Composable
 private fun FormattedOutlinedTextField(
     label: String,

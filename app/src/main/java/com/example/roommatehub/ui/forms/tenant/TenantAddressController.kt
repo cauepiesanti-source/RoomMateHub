@@ -15,8 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
-import com.example.roommatehub.utils.components.findAddressFromCurrentLocation
-import com.example.roommatehub.utils.components.getAddressFromCepAsync
+import com.example.roommatehub.utils.location.findAddressFromCurrentLocation
+import com.example.roommatehub.utils.location.getAddressFromCepAsync
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import java.util.Locale

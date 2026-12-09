@@ -1,63 +1,14 @@
 package com.example.roommatehub.utils
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 
 //---------CONSTANTES--------//
 const val ACTIVE_COLOR = 0
 const val INACTIVE_COLOR = 1
 const val MAX_IMAGES = 8
 
-const val QTD_FILEDS_HIDDEN = 2
-
 const val MAX_EMAIL_ADD_LENGTH = 100
 
-
-
-
-
-//-------ESTRUTURAS DE DADOS--------//
-data class ButtonData(
-    val icon: ImageVector,
-    val contentDescription: String,
-)
-data class ImageModel(
-    val drawableResId: Int,
-    val description: String
-)
-data class ListingDataClass(
-    val imagesList: List<Pair<Int,String>>,
-    val listingDataText: Pair<List<String>,List<String>>
-)
-val buttonItems = listOf(
-    ButtonData(
-        icon = Icons.Filled.Home,
-        contentDescription = "Informações do imóvel",
-    ),
-    ButtonData(
-        icon = Icons.Filled.AccountCircle,
-        contentDescription = "Informações pessoais",
-    )
-)
-val listingData = listOf(
-    Pair("Detalhes do imóvel",
-        listOf(
-            "Cidade",
-            "Bairro",
-            "Metragem"
-        )
-    ),
-    Pair("Detalhes do Anunciante",
-            listOf(
-            "Nome",
-            "Idade",
-            "Sexo"
-        )
-    )
-)
 val colors = mapOf(
     ACTIVE_COLOR to Color(0xFFFC5404),
     INACTIVE_COLOR to Color.White

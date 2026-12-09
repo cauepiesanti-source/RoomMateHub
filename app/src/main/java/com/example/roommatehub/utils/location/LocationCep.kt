@@ -1,4 +1,4 @@
-package com.example.roommatehub.utils.components
+package com.example.roommatehub.utils.location
 
 import android.Manifest
 import android.annotation.SuppressLint

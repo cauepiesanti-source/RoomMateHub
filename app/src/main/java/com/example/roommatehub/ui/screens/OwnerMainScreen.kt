@@ -53,8 +53,6 @@ onConfirm: () -> Unit
     )
 }
 
-typealias DeleteListing = (id: Int) -> Unit
-
 @Composable
 fun OwnerMainScreen(
     navController: NavController,

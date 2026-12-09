@@ -5,7 +5,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import com.example.roommatehub.data.TenantProfile
-import com.example.roommatehub.utils.components.Address
+import com.example.roommatehub.utils.location.Address
 
 internal class TenantPreferenceState(
     val options: List<String>

@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.roommatehub.data.Listing
 import com.example.roommatehub.data.ListingImageDraft
-import com.example.roommatehub.utils.components.Address
+import com.example.roommatehub.utils.location.Address
 import com.example.roommatehub.utils.propertyDataLabels
 import java.math.BigDecimal
 

@@ -18,7 +18,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.roommatehub.ui.forms.owner.ownerPersonalDataForm
 import com.example.roommatehub.utils.Screens
-import com.example.roommatehub.utils.components.AccountCreationConfirmationDialog
+import com.example.roommatehub.ui.components.AccountCreationConfirmationDialog
 
 @Composable
 fun OwnerFillPersonalDataScreen(

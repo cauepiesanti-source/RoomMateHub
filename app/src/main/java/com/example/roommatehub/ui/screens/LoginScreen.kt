@@ -32,9 +32,9 @@ import com.example.roommatehub.ui.theme.RoomMateHubTheme
 import com.example.roommatehub.utils.MAX_EMAIL_ADD_LENGTH
 import com.example.roommatehub.utils.Screens
 import com.example.roommatehub.utils.acceptsAuthInput
-import com.example.roommatehub.utils.components.PasswordVisibilityState
-import com.example.roommatehub.utils.components.PasswordVisibilityToggle
-import com.example.roommatehub.utils.components.rememberPasswordVisibility
+import com.example.roommatehub.ui.components.PasswordVisibilityState
+import com.example.roommatehub.ui.components.PasswordVisibilityToggle
+import com.example.roommatehub.ui.components.rememberPasswordVisibility
 import com.example.roommatehub.utils.validateAccountEmail
 import com.google.firebase.auth.FirebaseAuth
 

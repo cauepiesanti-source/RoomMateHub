@@ -1,4 +1,4 @@
-package com.example.roommatehub.utils.components
+package com.example.roommatehub.utils.location
 
 import android.location.Geocoder
 import android.os.Build
