@@ -222,10 +222,12 @@ private fun ContactPanel(row: InterestRow, now: Long, vm: RequestsViewModel) {
             }
         }
         message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        RoomMateSecondaryButton(
-            text = if (loading) "Consultando..." else if (contact == null) "Ver contato" else "Atualizar contato",
-            enabled = started && !loading, onClick = { requested++ },
-            modifier = Modifier.fillMaxWidth(), minHeight = Dim.compactActionHeight
-        )
+        if (contact == null) {
+            RoomMateSecondaryButton(
+                text = if (loading) "Consultando..." else "Ver contato",
+                enabled = started && !loading, onClick = { requested++ },
+                modifier = Modifier.fillMaxWidth(), minHeight = Dim.compactActionHeight
+            )
+        }
     }
 }
