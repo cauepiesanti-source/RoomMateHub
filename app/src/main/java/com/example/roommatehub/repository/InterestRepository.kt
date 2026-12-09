@@ -5,6 +5,7 @@ import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.tasks.await
 
 enum class InterestState(val label: String) {
+    CLOSED("Encerrada"),
     AVAILABLE("Manifestar interesse"),
     PENDING("Interesse manifestado"),
     APPROVED("Interesse aprovado"),
@@ -25,7 +26,9 @@ data class InterestRow(
     val contactExpiresAt: Long?,
     val tenant: Map<String, Any?>?,
     val serverDeadlineElapsed: Long,
-    val contactDeadlineElapsed: Long?
+    val contactDeadlineElapsed: Long?,
+    val listingDeleted: Boolean,
+    val closedAt: Long?
 )
 
 data class OwnerContact(val method: String, val value: String, val deadlineElapsed: Long)
@@ -72,7 +75,8 @@ class InterestRepository(
                     str("title"), str("locality"), InterestState.valueOf(str("status")),
                     requireNotNull(millis("createdAt")), millis("decidedAt"), expiry,
                     contactExpiry, tenant, started + (expiry - now).coerceAtLeast(0),
-                    contactExpiry?.let { started + (it - now).coerceAtLeast(0) })
+                    contactExpiry?.let { started + (it - now).coerceAtLeast(0) },
+                    m["listingDeleted"] == true, millis("closedAt"))
                 rows[row.requestId] = row
             }
             cursor = result["next"] as? Map<*, *>

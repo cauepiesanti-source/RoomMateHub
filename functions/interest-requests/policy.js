@@ -19,6 +19,7 @@ function pairId(tenantId, listingId) {
 function stateAt(request, rejected, nowMs) {
     if (request) {
         const { status, expiresAt } = request;
+        if (status === "CLOSED" && request.listingDeleted) return nowMs < expiresAt.toMillis() ? "CLOSED" : "AVAILABLE";
         if (!["PENDING", "APPROVED", "REJECTED"].includes(status) ||
             !expiresAt || typeof expiresAt.toMillis !== "function") {
             throw new Error("Invalid request state");

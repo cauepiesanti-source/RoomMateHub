@@ -10,8 +10,8 @@
 6. Tenant pode cancelar apenas pendentes.
 7. Não há limite de aprovações por anúncio.
 8. Decisões são definitivas.
-9. Exclusão do anúncio elimina todas as pendentes.
-10. Exclusão do anúncio elimina todas as decididas e revoga contatos.
+9. A entrada em DELETING encerra as pendentes vigentes por sete dias (CLOSED).
+10. A exclusão preserva decisões até o prazo original e revoga imediatamente o contato.
 11. Owner consulta perfil atualizado do Tenant.
 12. Tenant consulta contato atualizado do Owner enquanto autorizado.
 13. Confirmar interesse e informar quais dados serão compartilhados.
@@ -54,7 +54,7 @@ Expiração lógica via horário do servidor; limpeza convencional por Cloud Sch
 - listTenantInterests / listOwnerInterests: páginas de 50, filtro de expiração no servidor e anúncio ACTIVE. Índices compostos necessários: tenantId ASC + expiresAt ASC; ownerId ASC + expiresAt ASC (ordem implícita __name__ ASC). Cliente agrega páginas até limite explícito de segurança de 10 mil registros; não trunca silenciosamente.
 - cancelInterest / decideInterest: transação, geração atual, titularidade, validade PENDING e anúncio ACTIVE. REJECTED grava marcador permanente atomicamente.
 - getOwnerContact: consulta individual de contato atual, somente Tenant aprovado e dentro do prazo; e-mail atual do Auth (requer firebaseauth.users.get), telefone atual do perfil. Sem persistência no cliente; prazo conservador baseado em elapsedRealtime, reconsulta a cada 30s enquanto aberto. Contato já visto pode ser copiado pelo usuário; revogação imediata no servidor para novas consultas, UI atualiza periodicamente.
-- finalizeListingDeletion: chamado pelo Android depois de remover fotos. Apaga solicitações e rejeições de anúncio DELETING antes de remover documento. Codex deve negar exclusão direta de DELETING pelo cliente, preservando exclusão de CREATING. O fluxo antigo de Android não finaliza exclusões após esta regra; atualizar app de teste junto com deploy.
+- finalizeListingDeletion: chamado pelo Android depois de remover fotos. Arquiva solicitações vigentes e remove marcadores de rejeição antes de excluir o documento. Codex deve negar exclusão direta de DELETING pelo cliente, preservando exclusão de CREATING. O fluxo antigo de Android não finaliza exclusões após esta regra; atualizar app de teste junto com deploy.
 - cleanupExpiredInterests: função agendada privada a cada 60 minutos, sem TTL. Exclui até 500 solicitações expiradas por execução, revalida geração e prazo em transação; também tenta limpar solicitações/rejeições de até 20 anúncios DELETING. Não apaga o documento do anúncio nem fotos no agendamento. Marcadores de rejeição de anúncios ativos permanecem. A remoção física de documentos pode atrasar se houver backlog ou falha; acesso lógico expira no prazo.
 - Solicitações são atualizadas ao entrar, manualmente e a cada minuto na tela ativa. Contadores no menu Owner e seletor; seletor apresenta anúncios que possuem solicitações vigentes. Sem armazenamento persistente de contato/perfil compartilhado; e-mail ainda pendente.
 - IAM: papel atual do serviço precisa de datastore.entities.list e datastore.entities.delete, e acesso limitado de leitura do Firebase Auth para consulta de e-mail atual. Preferir identidade dedicada para limpeza privada, se possível. Não ampliar para papéis Owner/Editor.
@@ -64,6 +64,10 @@ Expiração lógica via horário do servidor; limpeza convencional por Cloud Sch
 
 Projeto `roommatehub-74f2f`, região `us-central1`, codebase `interest-requests`. As oito callables usam a identidade `roommatehub-interests` e verificam o token Firebase e o perfil na aplicação. Seu papel personalizado `roommatehubInterestWriter` contém `datastore.databases.get`, `datastore.entities.{get,list,create,update,delete}` e `firebaseauth.users.get`.
 
-A função agendada usa a identidade dedicada `roommatehub-interest-cleanup`. O papel `roommatehubInterestCleanup` contém `datastore.databases.get` e `datastore.entities.{get,list,delete}`. O Scheduler usa OIDC com essa identidade e `roles/run.invoker` no serviço individual. O intervalo é de 60 minutos, com zero instâncias mínimas e uma máxima. A política de retenção de artefatos do incremento usa prefixos de pacote por função e prazo de 14 dias.
+A função agendada usa a identidade dedicada `roommatehub-interest-cleanup`. O papel `roommatehubInterestCleanup` contém `datastore.databases.get` e `datastore.entities.{get,list,update,delete}`. O Scheduler usa OIDC com essa identidade e `roles/run.invoker` no serviço individual. O intervalo é de 60 minutos, com zero instâncias mínimas e uma máxima. A política de retenção de artefatos do incremento usa prefixos de pacote por função e prazo de 14 dias.
 
 Para testar exclusão use um cliente que contenha `cf57607` ou posterior. O cliente remove as fotos e chama `finalizeListingDeletion`; a regra permite ao cliente excluir diretamente somente `CREATING`. Uma exclusão iniciada por uma versão antiga pode ser retomada pela versão atual.
+
+## Histórico após exclusão
+
+O timestamp de servidor `updatedAt` da transição irreversível para `DELETING` fixa `listingDeletedAt` e, para pendentes vigentes, `closedAt` e `expiresAt` (+7 dias). Decisões conservam seus prazos. O resumo contém somente título e localidade. A limpeza horária e a finalização compartilham o arquivamento idempotente; a limpeza física respeita a geração e a expiração. As consultas continuam restritas aos participantes. Fotos são removidas pelo fluxo Android existente.

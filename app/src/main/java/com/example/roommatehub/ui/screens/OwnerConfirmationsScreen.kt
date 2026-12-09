@@ -91,7 +91,7 @@ fun OwnerConfirmationScreen(vm: RequestsViewModel) {
                     }
                 }
                 val rows = selected?.let { groups[it] }.orEmpty().filter { (it.status == InterestState.PENDING) == pending }
-                    .let { if (pending) it.sortedBy { row -> row.createdAt } else it.sortedByDescending { row -> row.decidedAt } }
+                    .let { if (pending) it.sortedBy { row -> row.createdAt } else it.sortedByDescending { row -> row.closedAt ?: row.decidedAt } }
                 if (rows.isEmpty()) item { Text(if (pending) "Nenhuma pendência para este anúncio." else "Nenhuma decisão no histórico.") }
                 items(rows, key = { it.requestId + it.generationId }) { row ->
                     OwnerInterestCard(row, busy, onDecision = { confirm = row to it })
@@ -108,8 +108,10 @@ private fun OwnerInterestCard(row: InterestRow, busy: Boolean, onDecision: (Bool
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(p["name"]?.toString().orEmpty(), style = MaterialTheme.typography.titleLarge)
+            if (row.listingDeleted) Text("Este anúncio não está mais disponível.")
             Text(requestStatus(row.status), style = MaterialTheme.typography.titleMedium)
             Text("Enviada: ${requestDate(row.createdAt)}")
+            row.closedAt?.let { Text("Encerrada: ${requestDate(it)}") }
             row.decidedAt?.let { Text("Decisão: ${requestDate(it)}") }
             Text(p["profession"]?.toString().orEmpty())
             Text(listOfNotNull(p["city"], p["state"]).joinToString(" · "))
@@ -122,7 +124,7 @@ private fun OwnerInterestCard(row: InterestRow, busy: Boolean, onDecision: (Bool
                 }
             }
             TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Mostrar menos" else "Mostrar mais") }
-            if (row.status == InterestState.PENDING) {
+            if (!row.listingDeleted && row.status == InterestState.PENDING) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(enabled = !busy, onClick = { onDecision(false) },
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Rejeitar") }

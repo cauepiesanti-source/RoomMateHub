@@ -1,8 +1,32 @@
 "use strict";
 const { HISTORY_MS, CONTACT_MS } = require("./policy");
 
+// updatedAt is the immutable server timestamp of the DELETING transition.
+function archiveFields(r, listing) {
+    const at = listing?.updatedAt;
+    if (listing?.status !== "DELETING" || r.ownerId !== listing.ownerId ||
+        r.listingDeleted || !at || !(r.expiresAt?.toMillis() > at.toMillis()) ||
+        !["PENDING", "APPROVED", "REJECTED"].includes(r.status)) return null;
+    const patch = {
+        listingDeleted: true, listingDeletedAt: at, contactExpiresAt: null,
+        listingTitle: listing.buildingName || ("Imóvel em " + (listing.address?.neighborhood || "")),
+        listingLocality: [listing.address?.neighborhood, listing.address?.city, listing.address?.state].filter(Boolean).join(" · ")
+    };
+    if (r.status === "PENDING") {
+        const { Timestamp } = require("firebase-admin/firestore");
+        Object.assign(patch, {status: "CLOSED", closedAt: at,
+            expiresAt: Timestamp.fromMillis(at.toMillis() + HISTORY_MS)});
+    }
+    return patch;
+}
+function historyRecord(r, listing, now) {
+    const patch = archiveFields(r, listing);
+    const current = patch ? {...r, ...patch} : r;
+    if (current.listingDeleted) return current.expiresAt.toMillis() > now ? current : null;
+    return visible(current, listing, now) ? current : null;
+}
 function visible(record, listing, now) {
-    return !!record && !!listing && listing.status === "ACTIVE" &&
+    return !!record && !record.listingDeleted && !!listing && listing.status === "ACTIVE" &&
         listing.ownerId === record.ownerId &&
         ["PENDING", "APPROVED", "REJECTED"].includes(record.status) &&
         record.expiresAt?.toMillis() > now;
@@ -46,4 +70,4 @@ function decisionTimes(now, approved) {
     return { decidedAt: now, expiresAt: now + HISTORY_MS,
         contactExpiresAt: approved ? now + CONTACT_MS : null };
 }
-module.exports = { visible, canDecide, contactAllowed, projectTenant, ageAt, decisionTimes };
+module.exports = { archiveFields, historyRecord, visible, canDecide, contactAllowed, projectTenant, ageAt, decisionTimes };

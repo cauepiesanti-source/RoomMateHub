@@ -3,7 +3,7 @@ const { Timestamp, FieldPath } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { pairId, validListingId } = require("./policy");
-const { visible, canDecide, contactAllowed, projectTenant, decisionTimes } = require("./workflow-policy");
+const { historyRecord, canDecide, contactAllowed, projectTenant, decisionTimes } = require("./workflow-policy");
 
 const PAGE = 50;
 const validKey = key => typeof key === "string" && /^[a-f0-9]{64}$/.test(key);
@@ -47,17 +47,19 @@ function build({db, options, verifiedUid, requireTenant}) {
         const ids = [...new Set(docs.map(d => d.get("listingId")))].filter(validListingId);
         const listingDocs = ids.length ? await db.getAll(...ids.map(id => listings.doc(id))) : [];
         const byId = new Map(listingDocs.map(d => [d.id, d.data()]));
-        const rows = docs.filter(d => visible(d.data(), byId.get(d.get("listingId")), Date.now()));
+        const rows = docs.filter(d => historyRecord(d.data(), byId.get(d.get("listingId")), Date.now()));
         // Owner only receives the fields agreed at consent, never full users docs.
         const tenantIds = isOwner ? [...new Set(rows.map(d => d.get("tenantId")))] : [];
         const profiles = tenantIds.length ? await db.getAll(...tenantIds.map(id => users.doc(id))) : [];
         const byTenant = new Map(profiles.map(d => [d.id, d]));
         const result = rows.filter(d => !isOwner || byTenant.get(d.get("tenantId"))?.get("accountType") === "Tenant")
-            .filter(d => visible(d.data(), byId.get(d.get("listingId")), Date.now()))
+            .filter(d => historyRecord(d.data(), byId.get(d.get("listingId")), Date.now()))
             .map(d => {
-                const r = d.data(), listing = byId.get(r.listingId);
+                const listing = byId.get(d.get("listingId"));
+                const r = historyRecord(d.data(), listing, now);
                 return { requestId: d.id, generationId: r.generationId, listingId: r.listingId,
-                    ...summary(listing), status: r.status, createdAt: r.createdAt.toMillis(),
+                    ...(r.listingDeleted ? {title:r.listingTitle, locality:r.listingLocality} : summary(listing)),
+                    listingDeleted: r.listingDeleted === true, closedAt: r.closedAt?.toMillis() ?? null, status: r.status, createdAt: r.createdAt.toMillis(),
                     decidedAt: r.decidedAt?.toMillis() ?? null, expiresAt: r.expiresAt.toMillis(),
                     contactExpiresAt: r.contactExpiresAt?.toMillis() ?? null,
                     ...(isOwner ? { tenant: projectTenant(byTenant.get(r.tenantId).data(), Date.now()) } : {}) };

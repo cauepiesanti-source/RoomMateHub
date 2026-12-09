@@ -4,6 +4,8 @@ const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { validListingId } = require("./policy");
 
+const { archiveFields } = require("./workflow-policy");
+const { FieldPath } = require("firebase-admin/firestore");
 const BATCH = 100;
 
 function build({db, options, verifiedUid}) {
@@ -14,10 +16,13 @@ function build({db, options, verifiedUid}) {
 
     // Marking DELETING is a prerequisite. New interests, decisions and contacts
     // already refuse that state. All deletions are safe to retry.
-    async function purge(listingId, ownerId) {
-        for (const collection of [requests, rejections]) {
+    async function archive(listingId, ownerId, removeMarkers = false) {
+        for (const collection of removeMarkers ? [requests, rejections] : [requests]) {
+            let cursor;
             while (true) {
-                const docs = (await collection.where("listingId", "==", listingId).limit(BATCH).get()).docs;
+                let query = collection.where("listingId", "==", listingId).orderBy(FieldPath.documentId()).limit(BATCH);
+                if (cursor) query = query.startAfter(cursor);
+                const docs = (await query.get()).docs;
                 if (!docs.length) break;
                 await db.runTransaction(async tx => {
                     const listing = await tx.get(listings.doc(listingId));
@@ -25,10 +30,16 @@ function build({db, options, verifiedUid}) {
                         listing.get("status") !== "DELETING")
                         throw new HttpsError("failed-precondition", "Exclusão não autorizada.");
                     const current = await tx.getAll(...docs.map(d => d.ref));
-                    for (const doc of current) {
-                        if (doc.exists && doc.get("listingId") === listingId) tx.delete(doc.ref);
+                    for (const [i, doc] of current.entries()) {
+                        if (!doc.exists || doc.get("listingId") !== listingId) continue;
+                        if (collection === rejections) { tx.delete(doc.ref); continue; }
+                        if (doc.get("generationId") !== docs[i].get("generationId"))
+                            throw new Error("Geração alterada durante encerramento.");
+                        const patch = archiveFields(doc.data(), listing.data());
+                        if (patch) tx.update(doc.ref, patch);
                     }
                 });
+                cursor = docs[docs.length - 1].id;
             }
         }
     }
@@ -47,7 +58,7 @@ function build({db, options, verifiedUid}) {
         if (listing.get("status") !== "DELETING")
             throw new HttpsError("failed-precondition", "Anúncio não está em exclusão.");
         try {
-            await purge(listingId, uid);
+            await archive(listingId, uid, true);
         } catch (e) {
             // Two devices may finalize concurrently; absent means already done.
             if (!(await listings.doc(listingId).get()).exists) return {ok:true};
@@ -79,24 +90,30 @@ function build({db, options, verifiedUid}) {
             if (!docs.length) break;
             removed += await db.runTransaction(async tx => {
                 const current = await tx.getAll(...docs.map(d => d.ref));
+                const ids = [...new Set(current.filter(d => d.exists && !d.get("listingDeleted") &&
+                    d.get("status") === "PENDING").map(d => d.get("listingId")))];
+                const sources = ids.length ? await tx.getAll(...ids.map(id => listings.doc(id))) : [];
+                const byListing = new Map(sources.map(d => [d.id, d.data()]));
                 let count = 0;
                 for (let i = 0; i < current.length; i++) {
                     const d = current[i];
                     if (d.exists && d.get("generationId") === docs[i].get("generationId") &&
                         d.get("expiresAt")?.toMillis() <= cutoff) {
-                        tx.delete(d.ref); count++;
+                        const patch = archiveFields(d.data(), byListing.get(d.get("listingId")));
+                        if (patch && patch.expiresAt.toMillis() > cutoff) tx.update(d.ref, patch);
+                        else { tx.delete(d.ref); count++; }
                     }
                 }
                 return count;
             });
         }
-        // Resume purging interests of abandoned DELETING listings, but never
+        // Resume archiving interests of abandoned DELETING listings, but never
         // delete the listing here: photo removal is still the Owner's workflow.
         // Only a bounded number per execution; no scan of all ACTIVE listings.
         const deleting = (await listings.where("status", "==", "DELETING").limit(20).get()).docs;
         let failures = 0;
         for (const listing of deleting) {
-            try { await purge(listing.id, listing.get("ownerId")); }
+            try { await archive(listing.id, listing.get("ownerId")); }
             catch (e) { failures++; console.warn("Falha na limpeza de solicitações", e.code || e.name); }
         }
         console.info("Limpeza de solicitações", { removed, deletingListings: deleting.length, failures });

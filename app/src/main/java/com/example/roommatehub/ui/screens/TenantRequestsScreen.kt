@@ -103,21 +103,23 @@ fun TenantRequestsScreen(uid: String) {
             is RequestsState.Failed -> item { Text(current.message, color = MaterialTheme.colorScheme.error) }
             is RequestsState.Ready -> {
                 val rows = current.rows.filter { it.serverDeadlineElapsed > now && (it.status == InterestState.PENDING) == pending }
-                    .sortedByDescending { it.decidedAt ?: it.createdAt }
+                    .sortedByDescending { it.closedAt ?: it.decidedAt ?: it.createdAt }
                 if (rows.isEmpty()) item { Text(if (pending) "Nenhuma solicitação pendente." else "Nenhuma decisão nos últimos 7 dias.") }
                 items(rows, key = { it.requestId + it.generationId }) { row ->
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(row.title, style = MaterialTheme.typography.titleLarge)
                             Text(row.locality)
+                            if (row.listingDeleted) Text("Este anúncio não está mais disponível.")
                             Text(requestStatus(row.status), style = MaterialTheme.typography.titleMedium)
                             Text("Enviada: ${requestDate(row.createdAt)}")
+                            row.closedAt?.let { Text("Encerrada: ${requestDate(it)}") }
                             row.decidedAt?.let { Text("Decisão: ${requestDate(it)}") }
                             Text("Disponível até: ${requestDate(row.expiresAt)}", style = MaterialTheme.typography.bodySmall)
-                            if (row.status == InterestState.PENDING) {
+                            if (!row.listingDeleted && row.status == InterestState.PENDING) {
                                 OutlinedButton(enabled = !busy, onClick = { confirm = row }) { Text("Cancelar solicitação") }
                             }
-                            if (row.status == InterestState.APPROVED) ContactPanel(row, now, vm)
+                            if (!row.listingDeleted && row.status == InterestState.APPROVED) ContactPanel(row, now, vm)
                         }
                     }
                 }
