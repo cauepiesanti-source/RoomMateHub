@@ -59,14 +59,14 @@ test("unverified account and deleting listing are never sent",async()=>{
         assert.equal(f.calls(),0);assert.equal(f.job().status,"CANCELLED");
     }
 });
-test("ambiguous retries stop at three; stable payload and no persisted recipient",async()=>{
+test("ambiguous individual POST stops immediately without a second reservation",async()=>{
     const bodies=[];
     const f=fixture({send:async payload=>{bodies.push(payload);return {kind:"ambiguous",code:"NETWORK_OR_TIMEOUT"};}});
     await f.worker.process(f.ref,1);
-    assert.equal(f.calls(),3);assert.equal(f.job().status,"UNCERTAIN");
-    assert.deepEqual(bodies[0],bodies[1]);assert.deepEqual(bodies[1],bodies[2]);
+    assert.equal(f.calls(),1);assert.equal(f.job().status,"UNCERTAIN");
+    assert.equal(bodies.length,1);
     assert.ok(!JSON.stringify(f.job()).includes("test@example.invalid"));
-    await f.worker.process(f.ref,1);assert.equal(f.calls(),3);
+    await f.worker.process(f.ref,1);assert.equal(f.calls(),1);
 });
 test("payload changes after ambiguity prohibit another POST",async()=>{
     const f=fixture({send:async(payload,n,map)=>{
@@ -97,4 +97,3 @@ test("local quota blocks POST and does not spend attempt",async()=>{
     await f.worker.process(f.ref,1);
     assert.equal(f.calls(),0);assert.equal(f.job().status,"RETRY");assert.equal(f.job().attempts,0);
 });
-

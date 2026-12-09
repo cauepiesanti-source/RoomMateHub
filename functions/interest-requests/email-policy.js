@@ -29,8 +29,8 @@ function eligible(job, request, listing, now) {
 function stopReason(job, now) {
     if (TERMINAL.has(job.status)) return null;
     const uncertain = ms(job.uncertainSince);
-    if (uncertain !== null && (now >= uncertain + WINDOW_MS || job.attempts >= MAX_ATTEMPTS))
-        return ["UNCERTAIN", "AMBIGUOUS_LIMIT"];
+    // An interrupted reservation may already have reached the individual-send endpoint.
+    if (uncertain !== null) return ["UNCERTAIN", "UNCONFIRMED_ATTEMPT"];
     if (!(ms(job.contactExpiresAt) > now))
         return [uncertain !== null ? "UNCERTAIN" : "CANCELLED", "CONTACT_EXPIRED"];
     if (job.attempts >= MAX_ATTEMPTS) return ["FAILED", "ATTEMPT_LIMIT"];
@@ -58,22 +58,18 @@ function outcome(job, result, now, stamp) {
     // uncertainSince was set BEFORE the POST. Keep it if a prior POST could
     // have been accepted, even when a subsequent request fails definitively.
     const prior = job.priorUncertainSince;
-    const ambiguous = result.kind === "ambiguous" ? job.uncertainSince : prior;
-    if (result.kind === "accepted" || (result.kind === "duplicate" && prior != null))
-        return finished("ACCEPTED", result.kind === "duplicate" ? "IDEMPOTENT_DUPLICATE" : null,
+    if (result.kind === "accepted")
+        return finished("ACCEPTED", null,
             {providerMessageId: result.messageId || null, acceptedAt: stamp(now), uncertainSince: null, payloadHash: null});
-    if (result.kind === "duplicate") return finished("UNCERTAIN", "UNEXPECTED_DUPLICATE");
-    const uncertain = ms(ambiguous) !== null;
-    if (result.kind === "permanent" || job.attempts >= MAX_ATTEMPTS)
-        return finished(uncertain ? "UNCERTAIN" : "FAILED", result.code, {uncertainSince: ambiguous});
-    const wait = result.kind === "ambiguous" ? (job.attempts === 1 ? 2000 : 5000)
-        : Math.max(job.attempts === 1 ? 60000 : 300000, result.retryAfterMs || 0);
-    const next = now + wait;
-    if (next >= ms(job.contactExpiresAt) || (uncertain && next >= ms(ambiguous) + WINDOW_MS))
-        return finished(uncertain ? "UNCERTAIN" : "CANCELLED", result.code, {uncertainSince: ambiguous});
+    if (result.kind === "duplicate" || result.kind === "ambiguous" || prior != null)
+        return finished("UNCERTAIN", result.code || "UNCONFIRMED_ATTEMPT");
+    if (result.kind !== "retry" || job.attempts >= MAX_ATTEMPTS)
+        return finished("FAILED", result.code, {uncertainSince:null});
+    const next = now + Math.max(job.attempts === 1 ? 60000 : 300000, result.retryAfterMs || 0);
+    if (next >= ms(job.contactExpiresAt))
+        return finished("CANCELLED", result.code, {uncertainSince:null});
     return {status:"RETRY", lastErrorCode:result.code, nextAttemptAt:stamp(next), leaseUntil:null,
-        leaseToken:null, uncertainSince:ambiguous, payloadHash:uncertain ? job.payloadHash : null};
+        leaseToken:null, uncertainSince:null, payloadHash:null};
 }
 module.exports = {MAX_ATTEMPTS, QUOTA, LEASE_MS, WINDOW_MS, RETENTION_MS, TERMINAL, ms,
     outboxId, newNotification, eligible, stopReason, due, quotaReservation, finished, blocked, outcome};
-

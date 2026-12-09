@@ -89,10 +89,10 @@ de limpeza continua sem acesso ao segredo. O controle emailOutboxControl/rolling
 cada tentativa HTTP atomicamente com o lease; máximo 280 em janela móvel de 24h. Não é contador
 de créditos Brevo e não cobre outros clientes da mesma conta. Ambas as coleções negadas ao Android.
 
-Máximo 3 tentativas, lease 120s, POST 10s, retries ambíguos de 2/5s dentro de janela conservadora
-de 10min com mesmo IdempotencyKey (generationId) e HMAC do payload; resposta duplicate_parameter
-só é considerada aceitação se havia tentativa ambígua anterior. Sem reenvio após janela;
-interrupção depois da reserva é tratada conservadoramente como possível aceitação.
+Máximo de 3 tentativas quando a resposta permite retry (429), lease de 120s e POST de 10s.
+No teste do envio individual com o payload desta versão, dois POSTs idênticos foram entregues.
+Timeout, 5xx, duplicidade inesperada e reserva abandonada encerram em UNCERTAIN, sem novo POST.
+A reserva anterior pode ter sido aceita mesmo se o processo não conseguiu registrar o resultado.
 HTTP 429 usa backoff mínimo de 1/5min e recuperação horária; 5xx/timeouts são ambíguos.
 Nenhum endereço do destinatário ou corpo é persistido; consulta Auth e perfil a cada tentativa.
 ACCEPTED não significa entregue. Sem webhook, link, imagem ou tracking próprio.

@@ -4,7 +4,6 @@ const { getAuth } = require("firebase-admin/auth");
 const { onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { defineSecret } = require("firebase-functions/params");
 const { randomUUID, createHmac } = require("node:crypto");
-const { setTimeout: sleep } = require("node:timers/promises");
 const p = require("./email-policy");
 const { approvalEmail } = require("./email-template");
 const { sendEmail, TIMEOUT_MS } = require("./brevo");
@@ -18,7 +17,7 @@ const safeAccount = user => !!user && !user.disabled && user.emailVerified === t
     typeof user.email === "string" && user.email.length <= 320 && user.email.includes("@");
 
 function makeWorker({db, auth = getAuth(), getKey = () => brevoKey.value(), send = sendEmail,
-    clock = Date.now, pause = sleep}) {
+    clock = Date.now}) {
     async function claim(ref, expected) {
         // Auth is read immediately before the transaction; never use a client-supplied address.
         const initial = (await ref.get()).data();
@@ -82,35 +81,29 @@ function makeWorker({db, auth = getAuth(), getKey = () => brevoKey.value(), send
         });
     }
     async function process(ref, expected) {
-        for (let n=0;n<p.MAX_ATTEMPTS;n++) {
-            const c = await claim(ref,expected);
-            if (!c) return;
-            // Recheck the live listing and generation after the reservation, immediately
-            // before POST. External acceptance cannot be made atomic with Firestore.
-            const [request, listing, latest] = await db.getAll(
-                db.collection("interestRequests").doc(c.job.requestId),
-                db.collection("listings").doc(c.job.listingId),ref);
-            const now = clock(), current = latest.data();
-            if (!current || current.status !== "PROCESSING" || current.leaseToken !== c.job.leaseToken) return;
-            if (!p.eligible(c.job,request.data(),listing.data(),now) ||
-                now+TIMEOUT_MS >= p.ms(c.job.contactExpiresAt) ||
-                now+TIMEOUT_MS >= p.ms(c.job.uncertainSince)+p.WINDOW_MS ||
-                now+TIMEOUT_MS >= p.ms(c.job.leaseUntil)) {
-                await db.runTransaction(async tx => {
-                    const live = (await tx.get(ref)).data();
-                    if (live?.leaseToken === c.job.leaseToken && live.status === "PROCESSING")
-                        tx.update(ref,p.blocked({...live,uncertainSince:c.job.priorUncertainSince},"PRE_SEND_INELIGIBLE"));
-                });
-                return;
-            }
-            const result = await send(c.payload,c.key);
-            const patch = await settle(ref,c,result);
-            if (!patch) return;
-            console.info("Interest email result",{status:patch.status,code:patch.lastErrorCode,attempts:c.job.attempts});
-            if (patch.status !== "RETRY" || result.kind !== "ambiguous") return;
-            // Fast retries are bounded, awaited and use the same verified payload/key.
-            await pause(Math.max(0,p.ms(patch.nextAttemptAt)-clock()));
+        const c = await claim(ref,expected);
+        if (!c) return;
+        // Recheck the live listing and generation after the reservation, immediately
+        // before POST. External acceptance cannot be made atomic with Firestore.
+        const [request, listing, latest] = await db.getAll(
+            db.collection("interestRequests").doc(c.job.requestId),
+            db.collection("listings").doc(c.job.listingId),ref);
+        const now = clock(), current = latest.data();
+        if (!current || current.status !== "PROCESSING" || current.leaseToken !== c.job.leaseToken) return;
+        if (!p.eligible(c.job,request.data(),listing.data(),now) ||
+            now+TIMEOUT_MS >= p.ms(c.job.contactExpiresAt) ||
+            now+TIMEOUT_MS >= p.ms(c.job.uncertainSince)+p.WINDOW_MS ||
+            now+TIMEOUT_MS >= p.ms(c.job.leaseUntil)) {
+            await db.runTransaction(async tx => {
+                const live = (await tx.get(ref)).data();
+                if (live?.leaseToken === c.job.leaseToken && live.status === "PROCESSING")
+                    tx.update(ref,p.blocked({...live,uncertainSince:c.job.priorUncertainSince},"PRE_SEND_INELIGIBLE"));
+            });
+            return;
         }
+        const result = await send(c.payload,c.key);
+        const patch = await settle(ref,c,result);
+        if (patch) console.info("Interest email result",{status:patch.status,code:patch.lastErrorCode,attempts:c.job.attempts});
     }
     return {process};
 }
@@ -182,4 +175,3 @@ async function purge(db, now = Date.now(), limit = 100) {
     });
 }
 module.exports = {build,makeWorker,recover,cancelForListing,purge};
-
