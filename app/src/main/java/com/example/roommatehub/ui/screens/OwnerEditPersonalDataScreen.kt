@@ -1,16 +1,21 @@
 package com.example.roommatehub.ui.screens
 
+import com.example.roommatehub.ui.components.RoomMateFormLayout
+import com.example.roommatehub.ui.components.RoomMateFormList
+import com.example.roommatehub.ui.components.RoomMateScreenHeader
+import com.example.roommatehub.ui.components.RoomMatePrimaryButton
+import com.example.roommatehub.ui.components.RoomMateSecondaryButton
+import com.example.roommatehub.ui.components.RoomMateFormSection
+import androidx.compose.material.icons.filled.Lock
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -82,17 +87,7 @@ fun OwnerEditPersonalDataScreen(
                 biometricViewModel.editInProgress ||
                 biometricViewModel.offerVisible
 
-    Column(modifier.fillMaxSize()) {
-        Button(
-            onClick = requestLeave,
-            enabled = !edit.isSaving,
-            modifier = Modifier.padding(start = 15.dp, top = 30.dp)
-        ) {
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Voltar"
-            )
-        }
+    RoomMateFormLayout(modifier = modifier, onBack = requestLeave, backEnabled = !edit.isSaving) {
 
         when {
             edit.isLoading -> {
@@ -112,11 +107,10 @@ fun OwnerEditPersonalDataScreen(
             }
 
             edit.originalProfile != null -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
+                RoomMateFormList {
+                    item(key = "form_header") {
+                        RoomMateScreenHeader("Dados pessoais", "Atualize seu perfil de proprietário.")
+                    }
                     ownerPersonalDataForm(
                         state = edit.form,
                         enabled = !edit.isSaving,
@@ -124,7 +118,7 @@ fun OwnerEditPersonalDataScreen(
                         readOnlyFields = setOf("Email")
                     )
                     item(key = "security_title") {
-                        Text("Segurança")
+                        RoomMateFormSection("Segurança", Icons.Filled.Lock)
                     }
 
                     item(key = "biometric_preference") {
@@ -170,23 +164,20 @@ fun OwnerEditPersonalDataScreen(
                     }
 
                     item {
-                        Button(
+                        RoomMateSecondaryButton(
+                            text = "Desfazer alterações",
                             onClick = {
                                 focus.clearFocus(force = true)
                                 edit.undoChanges()
                             },
                             enabled = !edit.isSaving,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.Red
-                            ),
                             modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Desfazer alterações")
-                        }
+                        )
                     }
 
                     item {
-                        Button(
+                        RoomMatePrimaryButton(
+                            text = "Confirmar alterações",
                             onClick = {
                                 focus.clearFocus(force = true)
                                 edit.requestSave()
@@ -196,9 +187,7 @@ fun OwnerEditPersonalDataScreen(
                                         !biometricBusy &&
                                         edit.originalBiometric != null,
                             modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Confirmar alterações")
-                        }
+                        )
                     }
                 }
             }

@@ -1,14 +1,20 @@
 package com.example.roommatehub.ui.screens
 
+import com.example.roommatehub.ui.components.RoomMateFormLayout
+import com.example.roommatehub.ui.components.RoomMateFormList
+import com.example.roommatehub.ui.components.RoomMateScreenHeader
+import com.example.roommatehub.ui.components.RoomMatePrimaryButton
+import com.example.roommatehub.ui.components.RoomMateSecondaryButton
+import com.example.roommatehub.ui.components.RoomMateFormSection
+import androidx.compose.material.icons.filled.Lock
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -20,7 +26,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.roommatehub.ui.forms.tenant.rememberTenantAddressController
@@ -115,19 +120,7 @@ private fun TenantEditPersonalDataContent(
                 biometrics.pendingRequest != null ||
                 biometrics.editInProgress
 
-    Column(
-        modifier = modifier.fillMaxSize()
-    ) {
-        Button(
-            modifier = Modifier.padding(start = 15.dp, top = 30.dp),
-            enabled = !edit.isSaving,
-            onClick = requestLeaveScreen
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Voltar"
-            )
-        }
+    RoomMateFormLayout(modifier = modifier, onBack = requestLeaveScreen, backEnabled = !edit.isSaving) {
 
         when {
             edit.isLoading -> {
@@ -150,13 +143,10 @@ private fun TenantEditPersonalDataContent(
             }
 
             edit.originalProfile != null -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
+                RoomMateFormList {
+                    item(key = "form_header") {
+                        RoomMateScreenHeader("Dados pessoais", "Atualize seu perfil de locatário.")
+                    }
                     tenantPersonalDataForm(
                         state = form,
                         onCepChanged = address::onCepChanged,
@@ -167,8 +157,7 @@ private fun TenantEditPersonalDataContent(
                     )
 
                     item(key = "security_title") {
-                        // Mesmo padrão de "Preferências" e "Descrição Pessoal".
-                        Text(text = "Segurança")
+                        RoomMateFormSection("Segurança", Icons.Filled.Lock)
                     }
 
                     item(key = "biometric_preference") {
@@ -217,24 +206,21 @@ private fun TenantEditPersonalDataContent(
                     }
 
                     item {
-                        Button(
+                        RoomMateSecondaryButton(
+                            text = "Desfazer alterações",
                             onClick = {
                                 focusManager.clearFocus(force = true)
                                 address.invalidate()
                                 edit.undoChanges()
                             },
                             enabled = !edit.isSaving,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.Red
-                            ),
                             modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Desfazer alterações")
-                        }
+                        )
                     }
 
                     item {
-                        Button(
+                        RoomMatePrimaryButton(
+                            text = "Confirmar alterações",
                             onClick = {
                                 focusManager.clearFocus(force = true)
                                 address.invalidate()
@@ -246,9 +232,7 @@ private fun TenantEditPersonalDataContent(
                                         !biometricBusy &&
                                         edit.originalBiometric != null,
                             modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Confirmar alterações")
-                        }
+                        )
                     }
                 }
             }

@@ -1,5 +1,11 @@
 package com.example.roommatehub.ui.screens
 
+import com.example.roommatehub.ui.components.RoomMateFormLayout
+import com.example.roommatehub.ui.components.RoomMateFormList
+import com.example.roommatehub.ui.components.RoomMateScreenHeader
+import com.example.roommatehub.ui.components.RoomMatePrimaryButton
+import com.example.roommatehub.ui.components.RoomMateSecondaryButton
+
 import androidx.compose.material3.MaterialTheme
 
 import androidx.compose.foundation.layout.Arrangement
@@ -7,9 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -78,23 +81,14 @@ fun TenantFillPersonalDataScreen(
     val hasInvalidFields = form.hasInvalidFields()
     val hasInvalidPreferences = form.hasInvalidPreferences()
 
-    Column(
-        modifier = modifier.fillMaxSize()
-    )
-    {
-        Button(modifier = Modifier.padding(start = 15.dp, top = 30.dp), onClick = {navController.navigate(Screens.CHOOSE_ACCOUNT_TYPE_SCREEN)}) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Voltar"
-            )
-        }
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),// espaçamento entre itens
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+    RoomMateFormLayout(
+        modifier = modifier,
+        onBack = { navController.navigate(Screens.CHOOSE_ACCOUNT_TYPE_SCREEN) }
+    ) {
+        RoomMateFormList {
+            item(key = "form_header") {
+                RoomMateScreenHeader("Criar conta", "Cadastre seus dados para buscar imóveis.")
+            }
             tenantPersonalDataForm(
                 state = form,
                 onCepChanged = address::onCepChanged,
@@ -103,21 +97,16 @@ fun TenantFillPersonalDataScreen(
             )
 
             item {
-                Button(
+                RoomMateSecondaryButton(
+                    text = "Limpar",
                     onClick = clearForm,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-
-                    ),
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Limpar")
-                }
+                )
             }
 
             item {
-                Button(
+                RoomMatePrimaryButton(
+                    text = "Criar Conta",
                     onClick = {
                         if (hasInvalidFields || hasInvalidPreferences) {
                             showInvalidFieldsDialog = true
@@ -126,9 +115,7 @@ fun TenantFillPersonalDataScreen(
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Criar Conta")
-                }
+                )
             }
 
         }

@@ -1,5 +1,18 @@
 package com.example.roommatehub.ui.forms.listing
 
+import com.example.roommatehub.ui.theme.RoomMateDimensions as Dim
+import com.example.roommatehub.ui.components.RoomMateFormSection
+import com.example.roommatehub.ui.components.RoomMateSecondaryButton
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.ArrowDropDown
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
@@ -55,10 +68,21 @@ fun LazyListScope.listingForm(
     loadRemoteImage: suspend (String) -> ByteArray
 ) {
     item {
-        Text("Informações do Imóvel")
+        RoomMateFormSection("Informações do imóvel", Icons.Filled.Home)
     }
 
     propertyDataLabels.forEach { label ->
+        if (label == "CEP" || label == "Metragem (m²)" ||
+            label == "Valor do aluguel (mensal)" || label == "Idade do imóvel (em anos)") {
+            item(key = "listing_section_$label") {
+                when (label) {
+                    "CEP" -> RoomMateFormSection("Endereço", Icons.Filled.LocationOn)
+                    "Valor do aluguel (mensal)" -> RoomMateFormSection("Valores mensais", Icons.Filled.Payments)
+                    "Metragem (m²)" -> RoomMateFormSection("Área do imóvel", Icons.Filled.Home)
+                    else -> RoomMateFormSection("Características", Icons.Filled.Home)
+                }
+            }
+        }
         item(key = label) {
             val error = state.visibleError(label)
 
@@ -80,7 +104,7 @@ fun LazyListScope.listingForm(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    TextField(
+                    OutlinedTextField(
                         value = state[label],
                         onValueChange = {
                             if (label == "CEP") {
@@ -111,6 +135,7 @@ fun LazyListScope.listingForm(
                         } else {
                             null
                         },
+                        shape = RoundedCornerShape(Dim.fieldRadius),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = when {
@@ -126,15 +151,14 @@ fun LazyListScope.listingForm(
                     )
 
                     if (label == "CEP") {
-                        Button(
+                        RoomMateSecondaryButton(
+                            text = if (address.busy) "Buscando..." else "Usar GPS",
                             onClick = address::useGps,
-                            enabled = enabled && !address.busy
-                        ) {
-                            Text(
-                                if (address.busy) "Buscando..."
-                                else "Usar GPS"
-                            )
-                        }
+                            enabled = enabled && !address.busy,
+                            icon = Icons.Filled.MyLocation,
+                            minHeight = Dim.compactActionHeight,
+                            modifier = Modifier.fillMaxWidth()
+                        )
 
                         address.message?.let {
                             Text(
@@ -149,13 +173,18 @@ fun LazyListScope.listingForm(
 
         if (label == "Valor do IPTU (mensal)") {
             item(key = "totalMonthly") {
-                TextField(
+                OutlinedTextField(
                     value = state.totalMonthlyCents
                         ?.let(ListingFormRules::brl)
                         .orEmpty(),
                     onValueChange = {},
                     readOnly = true,
                     label = { Text("Valor total mensal") },
+                    shape = RoundedCornerShape(Dim.fieldRadius),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -163,11 +192,11 @@ fun LazyListScope.listingForm(
     }
 
     item {
-        Text("Descrição do Imóvel")
+        RoomMateFormSection("Descrição do imóvel", Icons.Filled.Description)
     }
 
     item {
-        TextField(
+        OutlinedTextField(
             value = state.draft.description,
             onValueChange = state::setDescription,
             enabled = enabled,
@@ -179,13 +208,14 @@ fun LazyListScope.listingForm(
                     Text(it)
                 }
             },
+            shape = RoundedCornerShape(Dim.fieldRadius),
             minLines = 3,
             modifier = Modifier.fillMaxWidth()
         )
     }
 
     item {
-        Text("Adicionar Fotos")
+        RoomMateFormSection("Fotos do imóvel", Icons.Filled.PhotoLibrary)
     }
 
     state.draft.images.chunked(2).forEach { row ->
@@ -222,16 +252,15 @@ fun LazyListScope.listingForm(
             if (!canAddImages) expanded = false
         }
 
-        Box {
-            Button(
+        Box(Modifier.fillMaxWidth()) {
+            RoomMateSecondaryButton(
+                text = "Adicionar fotos",
+                icon = Icons.Default.Add,
                 onClick = { expanded = true },
-                enabled = canAddImages
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Adicionar fotos"
-                )
-            }
+                enabled = canAddImages,
+                minHeight = Dim.compactActionHeight,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             DropdownMenu(
                 expanded = expanded && canAddImages,
@@ -253,7 +282,11 @@ fun LazyListScope.listingForm(
                 )
             }
         }
-        Text("${state.draft.images.size}/$MAX_IMAGES fotos")
+        Text(
+            "${state.draft.images.size}/$MAX_IMAGES fotos",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -277,19 +310,21 @@ private fun QuantityField(
             OutlinedButton(
                 onClick = { expanded = true },
                 enabled = enabled,
+                shape = RoundedCornerShape(Dim.fieldRadius),
                 border = BorderStroke(
                     1.dp,
                     if (error != null) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.outline
                 ),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().heightIn(min = Dim.compactActionHeight)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("$label: ${selected?.label ?: "Selecione"}")
-                    Text("▾")
+                    Text("$label: ${selected?.label ?: "Selecione"}", modifier = Modifier.weight(1f))
+                    Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
                 }
             }
 
@@ -327,7 +362,7 @@ private fun ListingPhoto(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier.height(160.dp)) {
+    Box(modifier.height(160.dp).clip(RoundedCornerShape(Dim.fieldRadius))) {
         when (image) {
             is ListingImageDraft.Local -> {
                 AsyncImage(

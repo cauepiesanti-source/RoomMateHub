@@ -1,9 +1,15 @@
 package com.example.roommatehub.ui.forms.owner
 
+import com.example.roommatehub.ui.theme.RoomMateDimensions as Dim
+import com.example.roommatehub.ui.components.RoomMateFormSection
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.ContactPhone
+
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -23,76 +29,85 @@ internal fun LazyListScope.ownerPersonalDataForm(
     readOnlyFields: Set<String> = emptySet()
 ) {
     item(key = "personal_title") {
-        Text("Informações Pessoais")
+        RoomMateFormSection("Informações pessoais", Icons.Filled.Person)
     }
 
-    items(
-        items = fieldLabels,
-        key = { it }
-    ) { label ->
-        val error = state.fieldError(label)
-        val isPassword = label in ownerPasswordFields
-
-        val visibility = if (isPassword) {
-            rememberPasswordVisibility()
-        } else {
-            null
+    fieldLabels.forEach { label ->
+        if (label == "Email") {
+            item(key = "owner_access_title") {
+                RoomMateFormSection("Dados de acesso", Icons.Filled.Lock)
+            }
         }
+        item(key = label) {
+            val error = state.fieldError(label)
+            val isPassword = label in ownerPasswordFields
 
-        OutlinedTextField(
-            value = state.fieldValue(label),
-            onValueChange = {
-                if (enabled && label !in readOnlyFields) {
-                    state.update(label, it)
-                }
-            },
-            enabled = enabled,
-            readOnly = label in readOnlyFields,
-            label = { Text(label) },
-            isError = error != null,
-            supportingText = {
-                when {
-                    error != null -> Text(
-                        error,
-                        color = MaterialTheme.colorScheme.error
-                    )
-
-                    label == "Email" && label in readOnlyFields ->
-                        Text("Email da conta autenticada.")
-                }
-            },
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                errorContainerColor = MaterialTheme.colorScheme.surfaceVariant
-            ),
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = when {
-                    isPassword -> KeyboardType.Password
-                    label == "Email" -> KeyboardType.Email
-                    label == "Telefone" -> KeyboardType.Phone
-                    label in ownerFormattedFields -> KeyboardType.Number
-                    else -> KeyboardType.Text
-                }
-            ),
-            visualTransformation =
-                visibility?.visualTransformation ?: VisualTransformation.None,
-            trailingIcon = if (visibility != null) {
-                {
-                    PasswordVisibilityToggle(
-                        state = visibility,
-                        fieldLabel = label,
-                        enabled = enabled
-                    )
-                }
+            val visibility = if (isPassword) {
+                rememberPasswordVisibility()
             } else {
                 null
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp)
-        )
+            }
+
+            OutlinedTextField(
+                value = state.fieldValue(label),
+                onValueChange = {
+                    if (enabled && label !in readOnlyFields) {
+                        state.update(label, it)
+                    }
+                },
+                enabled = enabled,
+                readOnly = label in readOnlyFields,
+                label = { Text(label) },
+                isError = error != null,
+                supportingText = {
+                    when {
+                        error != null -> Text(
+                            error,
+                            color = MaterialTheme.colorScheme.error
+                        )
+
+                        label == "Email" && label in readOnlyFields ->
+                            Text("Email da conta autenticada.")
+                    }
+                },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    errorContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                ),
+                shape = RoundedCornerShape(Dim.fieldRadius),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = when {
+                        isPassword -> KeyboardType.Password
+                        label == "Email" -> KeyboardType.Email
+                        label == "Telefone" -> KeyboardType.Phone
+                        label in ownerFormattedFields -> KeyboardType.Number
+                        else -> KeyboardType.Text
+                    }
+                ),
+                visualTransformation =
+                    visibility?.visualTransformation ?: VisualTransformation.None,
+                trailingIcon = if (visibility != null) {
+                    {
+                        PasswordVisibilityToggle(
+                            state = visibility,
+                            fieldLabel = label,
+                            enabled = enabled
+                        )
+                    }
+                } else {
+                    null
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+            )
+        }
+    }
+
+    item(key = "contact_title") {
+        RoomMateFormSection("Contato", Icons.Filled.ContactPhone)
     }
 
     item(key = "contact_method") {
@@ -102,6 +117,7 @@ internal fun LazyListScope.ownerPersonalDataForm(
             Box(Modifier.fillMaxWidth()) {
                 TextButton(
                     enabled = enabled,
+                    shape = RoundedCornerShape(Dim.fieldRadius),
                     onClick = { state.contactExpanded = true },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -114,7 +130,7 @@ internal fun LazyListScope.ownerPersonalDataForm(
                                     alpha = 0.5f
                                 )
                             },
-                            shape = MaterialTheme.shapes.small
+                            shape = RoundedCornerShape(Dim.fieldRadius)
                         )
                 ) {
                     Row(

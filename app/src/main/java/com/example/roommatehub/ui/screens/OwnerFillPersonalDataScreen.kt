@@ -1,10 +1,13 @@
 package com.example.roommatehub.ui.screens
 
+import com.example.roommatehub.ui.components.RoomMateFormLayout
+import com.example.roommatehub.ui.components.RoomMateFormList
+import com.example.roommatehub.ui.components.RoomMateScreenHeader
+import com.example.roommatehub.ui.components.RoomMatePrimaryButton
+import com.example.roommatehub.ui.components.RoomMateSecondaryButton
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -57,62 +60,42 @@ fun OwnerFillPersonalDataScreen(
         creation.completedUid?.let(onRegistered)
     }
 
-    Column(modifier.fillMaxSize()) {
-        Button(
-            onClick = requestLeave,
-            enabled = !creation.busy,
-            modifier = Modifier.padding(start = 15.dp, top = 30.dp)
-        ) {
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Voltar"
-            )
-        }
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+    RoomMateFormLayout(modifier = modifier, onBack = requestLeave, backEnabled = !creation.busy) {
+        RoomMateFormList {
+            item(key = "form_header") {
+                RoomMateScreenHeader("Criar conta", "Cadastre seus dados para anunciar imóveis.")
+            }
             ownerPersonalDataForm(
                 state = creation.form,
                 enabled = !creation.busy && !creation.hasCreatedAccount
             )
 
             item {
-                Button(
+                RoomMateSecondaryButton(
+                    text = "Limpar",
                     onClick = {
                         focus.clearFocus(force = true)
                         creation.clearForm()
                     },
                     enabled = !creation.busy && !creation.hasCreatedAccount,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    ),
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Limpar")
-                }
+                )
             }
 
             item {
-                Button(
+                RoomMatePrimaryButton(
+                    text = when {
+                        creation.busy -> "Criando conta..."
+                        creation.hasCreatedAccount -> "Tentar salvar perfil"
+                        else -> "Criar Conta"
+                    },
                     onClick = {
                         focus.clearFocus(force = true)
                         creation.requestCreation()
                     },
                     enabled = !creation.busy && !creation.completed,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        when {
-                            creation.busy -> "Criando conta..."
-                            creation.hasCreatedAccount -> "Tentar salvar perfil"
-                            else -> "Criar Conta"
-                        }
-                    )
-                }
+                )
             }
         }
     }

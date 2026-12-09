@@ -82,10 +82,11 @@ private fun RoomMateActionContent(text: String, icon: ImageVector?, loading: Boo
 }
 
 @Composable
-fun RoomMateBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun RoomMateBackButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     TextButton(
         onClick = onClick,
-        modifier = modifier.heightIn(min = Dim.compactActionHeight)
+        modifier = modifier.heightIn(min = Dim.compactActionHeight),
+        enabled = enabled
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(Dim.smallSpacing),

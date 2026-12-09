@@ -1,13 +1,17 @@
 package com.example.roommatehub.ui.screens
 
+import com.example.roommatehub.ui.theme.RoomMateDimensions as Dim
+import com.example.roommatehub.ui.components.RoomMateFormLayout
+import com.example.roommatehub.ui.components.RoomMateFormList
+import com.example.roommatehub.ui.components.RoomMateScreenHeader
+import com.example.roommatehub.ui.components.RoomMatePrimaryButton
+import com.example.roommatehub.ui.components.RoomMateSecondaryButton
+
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -77,17 +81,7 @@ internal fun ListingEditorScreen(
 
     BackHandler(onBack = requestBack)
 
-    Column(modifier.fillMaxSize()) {
-        Button(
-            onClick = requestBack,
-            enabled = !vm.blocked,
-            modifier = Modifier.padding(start = 15.dp, top = 30.dp)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Voltar"
-            )
-        }
+    RoomMateFormLayout(modifier = modifier, onBack = requestBack, backEnabled = !vm.blocked) {
 
         if (vm.saving) {
             ListingSaveProgressPanel(vm.saveProgress)
@@ -118,12 +112,14 @@ internal fun ListingEditorScreen(
             }
 
             else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
+                RoomMateFormList {
+                    item(key = "form_header") {
+                        RoomMateScreenHeader(
+                            title = if (vm.editing) "Editar anúncio" else "Anunciar imóvel",
+                            description = if (vm.editing) "Atualize os dados do seu imóvel."
+                                else "Preencha as informações e adicione as fotos do imóvel."
+                        )
+                    }
                     val saved = vm.savedListing
 
                     if (saved != null) {
@@ -174,7 +170,10 @@ internal fun ListingEditorScreen(
                         )
 
                         item {
-                            Button(
+                            RoomMatePrimaryButton(
+                                text = if (vm.saving) "Salvando..."
+                                    else if (vm.editing) "Atualizar anúncio"
+                                    else "Criar anúncio",
                                 onClick = {
                                     focusManager.clearFocus(force = true)
                                     address.invalidate()
@@ -182,30 +181,23 @@ internal fun ListingEditorScreen(
                                 },
                                 enabled = vm.canEdit &&
                                         (!vm.editing ||
-                                                vm.form.hasUnsavedChanges)
-                            ) {
-                                Text(
-                                    if (vm.saving) "Salvando..."
-                                    else if (vm.editing) "Atualizar anúncio"
-                                    else "Criar anúncio"
-                                )
-                            }
+                                                vm.form.hasUnsavedChanges),
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
 
                         item {
-                            OutlinedButton(
+                            RoomMateSecondaryButton(
+                                text = if (vm.editing) "Descartar alterações"
+                                    else "Limpar dados",
                                 onClick = {
                                     focusManager.clearFocus(force = true)
                                     address.invalidate()
                                     vm.reset()
                                 },
-                                enabled = vm.canEdit
-                            ) {
-                                Text(
-                                    if (vm.editing) "Descartar alterações"
-                                    else "Limpar dados"
-                                )
-                            }
+                                enabled = vm.canEdit,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
 
@@ -323,7 +315,8 @@ private fun ListingSaveProgressPanel(progress: ListingSaveProgress?) {
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier.fillMaxWidth().padding(16.dp)
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(Dim.cardRadius),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Dim.screenPadding, vertical = Dim.smallSpacing)
     ) {
         Column(
             Modifier.padding(12.dp),
