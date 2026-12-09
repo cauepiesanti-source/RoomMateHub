@@ -1,6 +1,16 @@
 package com.example.roommatehub.ui.screens
 
+import android.content.res.Configuration
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.roommatehub.ui.components.RoomMateTopBar
+import com.example.roommatehub.ui.components.RoomMateScreenHeader
+import com.example.roommatehub.ui.theme.RoomMateHubTheme
+import com.example.roommatehub.ui.theme.RoomMateDimensions as Dim
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -84,8 +94,8 @@ fun SettingsScreen(onBack: () -> Unit) {
     ) {
         Scaffold(
             topBar = {
-                TopAppBar(
-                    title = { Text("Configurações") },
+                RoomMateTopBar(
+                    title = "Configurações",
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
@@ -94,30 +104,54 @@ fun SettingsScreen(onBack: () -> Unit) {
                 )
             }
         ) { padding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            Box(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentAlignment = Alignment.TopCenter
             ) {
-                Text(
-                    text = "Aparência",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp)) {
-                        DarkModeToggle()
-                        Text(
-                            text = "Altere a aparência do aplicativo.",
-                            modifier = Modifier.padding(horizontal = 8.dp),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                Column(
+                    modifier = Modifier.widthIn(max = Dim.contentMaxWidth + Dim.screenPadding * 2)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(Dim.screenPadding),
+                    verticalArrangement = Arrangement.spacedBy(Dim.itemSpacing)
+                ) {
+                    RoomMateScreenHeader(
+                        title = "Aparência",
+                        description = "Personalize a aparência do aplicativo.",
+                        icon = Icons.Filled.DarkMode
+                    )
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(Dim.cardRadius),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(Dim.itemSpacing),
+                            verticalArrangement = Arrangement.spacedBy(Dim.smallSpacing)
+                        ) {
+                            DarkModeToggle()
+                            Text(
+                                text = "Altere a aparência do aplicativo.",
+                                modifier = Modifier.padding(horizontal = Dim.smallSpacing),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Preview(name = "Claro", showBackground = true, widthDp = 393, heightDp = 851)
+@Preview(name = "Escuro", showBackground = true, widthDp = 393, heightDp = 851,
+    uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun SettingsScreenPreview() {
+    RoomMateHubTheme(dynamicColor = false) {
+        SettingsScreen(onBack = {})
     }
 }
