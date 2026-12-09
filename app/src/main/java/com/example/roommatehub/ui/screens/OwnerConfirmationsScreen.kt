@@ -1,9 +1,16 @@
 package com.example.roommatehub.ui.screens
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Work
+
+import com.example.roommatehub.ui.theme.RoomMateDimensions as Dim
+import com.example.roommatehub.ui.components.*
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -43,8 +50,7 @@ fun OwnerConfirmationScreen(vm: RequestsViewModel) {
             confirmButton = { TextButton(enabled = !busy, onClick = { confirm = null; vm.act(row, approve) }) { Text("Confirmar") } },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancelar") } })
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    RoomMateOperationalList {
         item {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -69,22 +75,19 @@ fun OwnerConfirmationScreen(vm: RequestsViewModel) {
             message?.let { Text(it) }
         }
         when(val current = state) {
-            RequestsState.Loading -> item { CircularProgressIndicator() }
-            is RequestsState.Failed -> item { Text(current.message, color = MaterialTheme.colorScheme.error) }
+            RequestsState.Loading -> item { RoomMateLoadingState() }
+            is RequestsState.Failed -> item { RoomMateEmptyState(current.message, isError = true) }
             is RequestsState.Ready -> {
                 item {
-                    if (tab != OwnerRequestsTab.PENDING) {
-                        Text("Edifício", style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(4.dp))
-                    }
-                    Box {
-                        OutlinedButton(onClick = { menu = true }, enabled = groups.isNotEmpty()) {
-                            Text(selected?.let { id ->
+                    Box(Modifier.fillMaxWidth()) {
+                        RoomMateFilterSelector(
+                            label = "Edifício",
+                            value = selected?.let { id ->
                                 val rows = groups.getValue(id)
                                 ownerListingLabel(rows, tab, includeLocality = false)
-                            } ?: tab.emptyMessage)
-                        }
+                            } ?: tab.emptyMessage,
+                            onClick = { menu = true }, enabled = groups.isNotEmpty()
+                        )
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             groups.forEach { (id, rows) ->
                                 DropdownMenuItem(
@@ -109,7 +112,7 @@ fun OwnerConfirmationScreen(vm: RequestsViewModel) {
                         else it.filter { row -> historyFilter.matches(row.status) }
                             .sortedByDescending { row -> row.closedAt ?: row.decidedAt ?: row.createdAt } }
                 if (rows.isEmpty()) item {
-                    Text(if (selected != null && tab != OwnerRequestsTab.PENDING &&
+                    RoomMateEmptyState(if (selected != null && tab != OwnerRequestsTab.PENDING &&
                         historyFilter != RequestStatusFilter.ALL)
                         "Nenhuma solicitação com este status para este anúncio."
                     else tab.emptyMessage)
@@ -126,16 +129,17 @@ fun OwnerConfirmationScreen(vm: RequestsViewModel) {
 private fun OwnerInterestCard(row: InterestRow, busy: Boolean, onDecision: (Boolean) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val p = row.tenant.orEmpty()
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(p["name"]?.toString().orEmpty(), style = MaterialTheme.typography.titleLarge)
-            if (row.listingDeleted) Text("Este anúncio não está mais disponível.")
-            Text(requestStatus(row.status), style = MaterialTheme.typography.titleMedium)
-            Text("Enviada: ${requestDate(row.createdAt)}")
-            row.closedAt?.let { Text("Encerrada: ${requestDate(it)}") }
-            row.decidedAt?.let { Text("Decisão: ${requestDate(it)}") }
-            Text(p["profession"]?.toString().orEmpty())
-            Text(listOfNotNull(p["city"], p["state"]).joinToString(" · "))
+    RoomMateOperationalCard {
+        RoomMateCardBody {
+            RoomMateCardTitle(p["name"]?.toString().orEmpty())
+            if (row.listingDeleted) RoomMateMeta("Este anúncio não está mais disponível.")
+            RoomMateInterestStatus(row.status, requestStatus(row.status))
+            RoomMateMeta(p["profession"]?.toString().orEmpty(), Icons.Filled.Work)
+            RoomMateMeta(listOfNotNull(p["city"], p["state"]).joinToString(" · "), Icons.Filled.LocationOn)
+            HorizontalDivider()
+            RoomMateMeta("Enviada: ${requestDate(row.createdAt)}")
+            row.closedAt?.let { RoomMateMeta("Encerrada: ${requestDate(it)}") }
+            row.decidedAt?.let { RoomMateMeta("Decisão: ${requestDate(it)}") }
             if (expanded) {
                 listOf("age" to "Idade", "education" to "Escolaridade", "nationality" to "Nacionalidade",
                     "sex" to "Sexo", "civilStatus" to "Estado civil", "children" to "Filhos",
@@ -144,12 +148,17 @@ private fun OwnerInterestCard(row: InterestRow, busy: Boolean, onDecision: (Bool
                     p[key]?.toString()?.takeIf { it.isNotBlank() }?.let { Text("$label: $it") }
                 }
             }
-            TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Mostrar menos" else "Mostrar mais") }
+            RoomMateExpandButton(expanded, onClick = { expanded = !expanded })
             if (!row.listingDeleted && row.status == InterestState.PENDING) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(enabled = !busy, onClick = { onDecision(false) },
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Rejeitar") }
-                    Button(enabled = !busy, onClick = { onDecision(true) }) { Text("Aprovar") }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dim.smallSpacing)) {
+                    OutlinedButton(
+                        enabled = !busy, onClick = { onDecision(false) },
+                        modifier = Modifier.weight(1f).heightIn(min = Dim.compactActionHeight),
+                        shape = RoundedCornerShape(Dim.buttonRadius),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    ) { Text("Rejeitar") }
+                    RoomMatePrimaryButton("Aprovar", enabled = !busy, onClick = { onDecision(true) },
+                        modifier = Modifier.weight(1f), minHeight = Dim.compactActionHeight)
                 }
             }
         }

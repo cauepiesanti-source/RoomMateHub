@@ -1,8 +1,17 @@
 package com.example.roommatehub.ui.screens
 
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
+
+import com.example.roommatehub.ui.theme.RoomMateDimensions as Dim
+import com.example.roommatehub.ui.components.*
+
 import android.os.SystemClock
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
@@ -85,10 +94,10 @@ fun TenantRequestsScreen(uid: String) {
             confirmButton = { TextButton(enabled = !busy, onClick = { confirm = null; vm.act(row) }) { Text("Cancelar solicitação") } },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text("Voltar") } })
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    RoomMateOperationalList {
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(Dim.smallSpacing)) {
                 FilterChip(selected = pending, onClick = { pending = true }, label = { Text("Pendentes") })
                 FilterChip(selected = !pending, onClick = { pending = false }, label = { Text("Histórico") })
             }
@@ -107,8 +116,8 @@ fun TenantRequestsScreen(uid: String) {
             }
         }
         when(val current = state) {
-            RequestsState.Loading -> item { CircularProgressIndicator() }
-            is RequestsState.Failed -> item { Text(current.message, color = MaterialTheme.colorScheme.error) }
+            RequestsState.Loading -> item { RoomMateLoadingState() }
+            is RequestsState.Failed -> item { RoomMateEmptyState(current.message, isError = true) }
             is RequestsState.Ready -> {
                 val rows = current.rows.filter {
                     it.serverDeadlineElapsed > now && if (pending) {
@@ -119,25 +128,28 @@ fun TenantRequestsScreen(uid: String) {
                     }
                 }.sortedByDescending { it.closedAt ?: it.decidedAt ?: it.createdAt }
                 if (rows.isEmpty()) item {
-                    Text(when {
+                    RoomMateEmptyState(when {
                         pending -> "Nenhuma solicitação pendente."
                         historyFilter != RequestStatusFilter.ALL -> "Nenhuma solicitação com este status nos últimos 7 dias."
                         else -> "Nenhuma decisão nos últimos 7 dias."
                     })
                 }
                 items(rows, key = { it.requestId + it.generationId }) { row ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(row.title, style = MaterialTheme.typography.titleLarge)
-                            Text(row.locality)
-                            if (row.listingDeleted) Text("Este anúncio não está mais disponível.")
-                            Text(requestStatus(row.status), style = MaterialTheme.typography.titleMedium)
-                            Text("Enviada: ${requestDate(row.createdAt)}")
-                            row.closedAt?.let { Text("Encerrada: ${requestDate(it)}") }
-                            row.decidedAt?.let { Text("Decisão: ${requestDate(it)}") }
-                            Text("Disponível até: ${requestDate(row.expiresAt)}", style = MaterialTheme.typography.bodySmall)
+                    RoomMateOperationalCard {
+                        RoomMateCardBody {
+                            RoomMateCardTitle(row.title)
+                            RoomMateMeta(row.locality, Icons.Filled.LocationOn)
+                            if (row.listingDeleted) RoomMateMeta("Este anúncio não está mais disponível.")
+                            RoomMateInterestStatus(row.status, requestStatus(row.status))
+                            HorizontalDivider()
+                            RoomMateMeta("Enviada: ${requestDate(row.createdAt)}")
+                            row.closedAt?.let { RoomMateMeta("Encerrada: ${requestDate(it)}") }
+                            row.decidedAt?.let { RoomMateMeta("Decisão: ${requestDate(it)}") }
+                            RoomMateMeta("Disponível até: ${requestDate(row.expiresAt)}")
                             if (!row.listingDeleted && row.status == InterestState.PENDING) {
-                                OutlinedButton(enabled = !busy, onClick = { confirm = row }) { Text("Cancelar solicitação") }
+                                RoomMateSecondaryButton("Cancelar solicitação", enabled = !busy,
+                                    onClick = { confirm = row }, modifier = Modifier.fillMaxWidth(),
+                                    minHeight = Dim.compactActionHeight)
                             }
                             if (!row.listingDeleted && row.status == InterestState.APPROVED) ContactPanel(row, now, vm)
                         }
@@ -194,13 +206,26 @@ private fun ContactPanel(row: InterestRow, now: Long, vm: RequestsViewModel) {
     val seconds = ((deadline - now).coerceAtLeast(0) / 1000)
     LaunchedEffect(seconds == 0L) { if (seconds == 0L) { contact = null; requested = 0 } }
     if (seconds == 0L) {
-        Text("Prazo de acesso ao contato encerrado.")
+        RoomMateMeta("Prazo de acesso ao contato encerrado.", Icons.Filled.Schedule)
     } else {
-        Text("Contato disponível por %02dh %02dm %02ds".format(Locale("pt", "BR"), seconds/3600, seconds/60%60, seconds%60))
-        if (started) contact?.let { Text("${it.method}: ${it.value}") }
-        message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        OutlinedButton(enabled = started && !loading, onClick = { requested++ }) {
-            Text(if (loading) "Consultando..." else if (contact == null) "Ver contato" else "Atualizar contato")
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(Dim.fieldRadius),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        ) {
+            Column(Modifier.padding(Dim.itemSpacing), verticalArrangement = Arrangement.spacedBy(Dim.smallSpacing)) {
+                Text("Contato disponível por", style = MaterialTheme.typography.labelLarge)
+                Text("%02dh %02dm %02ds".format(Locale("pt", "BR"), seconds/3600, seconds/60%60, seconds%60),
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                if (started) contact?.let { Text("${it.method}: ${it.value}") }
+            }
         }
+        message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        RoomMateSecondaryButton(
+            text = if (loading) "Consultando..." else if (contact == null) "Ver contato" else "Atualizar contato",
+            enabled = started && !loading, onClick = { requested++ },
+            modifier = Modifier.fillMaxWidth(), minHeight = Dim.compactActionHeight
+        )
     }
 }

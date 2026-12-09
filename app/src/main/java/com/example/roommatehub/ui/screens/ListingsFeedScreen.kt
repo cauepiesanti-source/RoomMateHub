@@ -1,7 +1,17 @@
 package com.example.roommatehub.ui.screens
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.Bed
+import androidx.compose.material.icons.filled.Bathtub
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.ui.text.font.FontWeight
+
+import com.example.roommatehub.ui.theme.RoomMateDimensions as Dim
+import com.example.roommatehub.ui.components.*
+
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -10,8 +20,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -159,20 +167,14 @@ fun ListingsFeedScreen(
         )
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    RoomMateOperationalList(modifier = modifier) {
         if (ownOnly && onCreate != null) {
             item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Button(onClick = onCreate, enabled = deletingId == null) {
-                        Icon(Icons.Filled.Add, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Anunciar")
-                    }
-                }
+                RoomMatePrimaryButton(
+                    text = "Anunciar", onClick = onCreate, enabled = deletingId == null,
+                    icon = Icons.Filled.Add, minHeight = Dim.compactActionHeight,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
         if (ownOnly && deletingId != null) {
@@ -190,7 +192,8 @@ fun ListingsFeedScreen(
         if (ownOnly) {
             deletionMessage?.let { message ->
                 item {
-                    Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
+                    Surface(color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(Dim.fieldRadius)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text(message)
                             TextButton(onClick = vm::dismissDeletionMessage) { Text("Fechar") }
@@ -201,9 +204,7 @@ fun ListingsFeedScreen(
         }
         when (val current = state) {
             ListingsFeedState.Loading -> item {
-                Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
+                RoomMateLoadingState()
             }
             is ListingsFeedState.Failed -> item {
                 Column(
@@ -211,8 +212,9 @@ fun ListingsFeedScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(current.message, color = MaterialTheme.colorScheme.error)
-                    OutlinedButton(onClick = vm::retry) { Text("Tentar novamente") }
+                    RoomMateEmptyState(current.message, isError = true)
+                    RoomMateSecondaryButton("Tentar novamente", onClick = vm::retry,
+                        minHeight = Dim.compactActionHeight, modifier = Modifier.fillMaxWidth())
                 }
             }
             is ListingsFeedState.Ready -> {
@@ -237,13 +239,12 @@ fun ListingsFeedScreen(
                 }
                 if (current.listings.isEmpty()) {
                     item {
-                        Text(
+                        RoomMateEmptyState(
                             when {
                                 current.fromCache -> "Nenhum anúncio disponível no cache."
                                 ownOnly -> "Você ainda não possui anúncios publicados."
                                 else -> "Nenhum anúncio disponível no momento."
-                            },
-                            modifier = Modifier.padding(16.dp)
+                            }
                         )
                     }
                 }
@@ -275,6 +276,7 @@ fun ListingsFeedScreen(
                                     else -> "Status indisponível"
                                 }
                             } else null,
+                            interestStatus = if (!ownOnly) interestStates[listing.id] else null,
                             onInterest = if (!ownOnly && !current.fromCache &&
                                 !interestLoading && interestBusy == null &&
                                 interestStates[listing.id] == InterestState.AVAILABLE
@@ -301,6 +303,7 @@ private fun ListingFeedCard(
     onEdit: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     interestLabel: String?,
+    interestStatus: InterestState?,
     onInterest: (() -> Unit)?,
     loadImage: suspend (Listing, String) -> ByteArray
 ) {
@@ -310,7 +313,7 @@ private fun ListingFeedCard(
     val pricing = input.pricing
     val area = NumberFormat.getNumberInstance(Locale("pt", "BR")).format(input.areaSquareMeters)
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    RoomMateOperationalCard {
         Box(Modifier.fillMaxWidth()) {
             key(listing.id, listing.imagePaths) {
                 ListingFeedGallery(listing = listing, loadImage = loadImage)
@@ -338,34 +341,36 @@ private fun ListingFeedCard(
                 }
             }
         }
-        Column(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                input.buildingName.ifBlank { "Imóvel em ${address.neighborhood}" },
-                style = MaterialTheme.typography.titleLarge
-            )
-            Text(
+        RoomMateCardBody {
+            RoomMateCardTitle(input.buildingName.ifBlank { "Imóvel em ${address.neighborhood}" })
+            RoomMateMeta(
                 listOf(address.neighborhood, address.city, address.state)
                     .filter { it.isNotBlank() }.joinToString(" · "),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                icon = Icons.Filled.LocationOn
             )
-            Text(
-                "${formatListingPrice(pricing.totalMonthlyCents)}/mês",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                "Aluguel + condomínio + IPTU",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            HorizontalDivider()
-            InfoItem("Metragem", "$area m²")
-            InfoItem("Quartos", input.bedrooms.label)
-            InfoItem("Banheiros", input.bathrooms.label)
-            InfoItem("Vagas", input.parkingSpaces.label)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(Dim.fieldRadius),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ) {
+                Column(Modifier.padding(Dim.itemSpacing)) {
+                    Text(
+                        "${formatListingPrice(pricing.totalMonthlyCents)}/mês",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text("Aluguel + condomínio + IPTU", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dim.smallSpacing)) {
+                ListingFeature("Metragem", "$area m²", Icons.Filled.Straighten, Modifier.weight(1f))
+                ListingFeature("Quartos", input.bedrooms.label, Icons.Filled.Bed, Modifier.weight(1f))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dim.smallSpacing)) {
+                ListingFeature("Banheiros", input.bathrooms.label, Icons.Filled.Bathtub, Modifier.weight(1f))
+                ListingFeature("Vagas", input.parkingSpaces.label, Icons.Filled.DirectionsCar, Modifier.weight(1f))
+            }
             if (expanded) {
                 HorizontalDivider()
                 InfoItem("Aluguel", formatListingPrice(pricing.rentMonthlyCents))
@@ -385,22 +390,45 @@ private fun ListingFeedCard(
                 }
             }
             if (interestLabel != null) {
-                Button(
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = onInterest != null,
-                    onClick = { onInterest?.invoke() }
-                ) { Text(interestLabel) }
+                if (onInterest == null && interestStatus != null &&
+                    interestStatus != InterestState.AVAILABLE && interestLabel == interestStatus.label
+                ) {
+                    RoomMateInterestStatus(interestStatus, interestLabel)
+                } else {
+                    RoomMatePrimaryButton(
+                        text = interestLabel,
+                        modifier = Modifier.fillMaxWidth(),
+                        minHeight = Dim.compactActionHeight,
+                        enabled = onInterest != null,
+                        onClick = { onInterest?.invoke() }
+                    )
+                }
             }
-            TextButton(
-                onClick = { expanded = !expanded },
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            ) {
-                Text(if (expanded) "Mostrar menos" else "Mostrar mais")
-                Icon(
-                    if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                    contentDescription = null
-                )
-            }
+            RoomMateExpandButton(expanded, onClick = { expanded = !expanded })
+        }
+    }
+}
+
+@Composable
+private fun ListingFeature(
+    label: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(Dim.fieldRadius),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    ) {
+        Column(
+            modifier = Modifier.padding(Dim.smallSpacing),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium)
+            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -412,14 +440,10 @@ private fun PendingDeletionCard(
     enabled: Boolean,
     onRetry: () -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                listing.input.buildingName.ifBlank { "Imóvel em ${listing.input.address.neighborhood}" },
-                style = MaterialTheme.typography.titleMedium
+    RoomMateOperationalCard {
+        RoomMateCardBody {
+            RoomMateCardTitle(
+                listing.input.buildingName.ifBlank { "Imóvel em ${listing.input.address.neighborhood}" }
             )
             Text(
                 if (busy) "Excluindo anúncio..." else "Exclusão pendente",
@@ -429,9 +453,8 @@ private fun PendingDeletionCard(
             if (busy) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             } else {
-                OutlinedButton(onClick = onRetry, enabled = enabled) {
-                    Text("Concluir exclusão")
-                }
+                RoomMateSecondaryButton("Concluir exclusão", onClick = onRetry, enabled = enabled,
+                    minHeight = Dim.compactActionHeight, modifier = Modifier.fillMaxWidth())
             }
         }
     }
