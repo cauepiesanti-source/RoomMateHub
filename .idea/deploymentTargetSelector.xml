@@ -3,7 +3,7 @@
   <component name="deploymentTargetSelector">
     <selectionStates>
       <SelectionState runConfigName="app">
-        <option name="selectionMode" value="DIALOG" />
+        <option name="selectionMode" value="DROPDOWN" />
         <DropdownSelection timestamp="2026-12-08T15:14:52.161664400Z">
           <Target type="DEFAULT_BOOT">
             <handle>
@@ -15,12 +15,12 @@
           <targets>
             <Target type="DEFAULT_BOOT">
               <handle>
-                <DeviceId pluginId="LocalEmulator" identifier="path=C:\Users\caue2\.android\avd\Pixel_6_Pro_2.avd" />
+                <DeviceId pluginId="LocalEmulator" identifier="path=C:\Users\caue2\.android\avd\Pixel_6_Pro_-_Tenant.avd" />
               </handle>
             </Target>
             <Target type="DEFAULT_BOOT">
               <handle>
-                <DeviceId pluginId="LocalEmulator" identifier="path=C:\Users\caue2\.android\avd\Pixel_6_Pro_-_Tenant.avd" />
+                <DeviceId pluginId="LocalEmulator" identifier="path=C:\Users\caue2\.android\avd\Pixel_6_Pro_2.avd" />
               </handle>
             </Target>
           </targets>
