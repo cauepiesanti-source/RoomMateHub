@@ -87,8 +87,8 @@ fun OwnerMainScreen(
     val requestState by requestsVm.state.collectAsStateWithLifecycle()
     val requestNow = requestClock()
     val pendingCount = (requestState as? RequestsState.Ready)?.rows?.count { it.status == com.example.roommatehub.repository.InterestState.PENDING && it.serverDeadlineElapsed > requestNow }
-    LaunchedEffect(ownerId, drawerState.isOpen, currSubScreen.value) {
-        if (drawerState.isOpen || currSubScreen.value == 1) requestsVm.refresh()
+    LaunchedEffect(ownerId, drawerState.isOpen) {
+        if (drawerState.isOpen) requestsVm.refresh()
     }
     ModalNavigationDrawer(
         drawerState = drawerState,

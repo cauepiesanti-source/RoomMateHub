@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -52,6 +53,20 @@ internal fun RequestsRefreshButton(enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** Refresh on entry/resume and once per minute in the foreground only. */
+@Composable
+internal fun RequestsAutoRefresh(vm: RequestsViewModel) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(vm, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                vm.refresh()
+                delay(60_000)
+            }
+        }
+    }
+}
+
 @Composable
 fun TenantRequestsScreen(uid: String) {
     val vm: RequestsViewModel = viewModel(key = "tenant-requests-$uid", factory = RequestsViewModel.factory(uid, false))
@@ -61,21 +76,7 @@ fun TenantRequestsScreen(uid: String) {
     var pending by remember { mutableStateOf(true) }
     var confirm by remember { mutableStateOf<InterestRow?>(null) }
     val now = requestClock()
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle, vm) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_START) vm.refresh()
-        }
-        lifecycle.addObserver(observer)
-        vm.refresh()
-        onDispose { lifecycle.removeObserver(observer) }
-    }
-    LaunchedEffect(vm, lifecycle) {
-        while (true) {
-            delay(60_000)
-            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) vm.refresh()
-        }
-    }
+    RequestsAutoRefresh(vm)
     confirm?.let { row ->
         AlertDialog(onDismissRequest = { confirm = null },
             title = { Text("Cancelar solicitação?") },

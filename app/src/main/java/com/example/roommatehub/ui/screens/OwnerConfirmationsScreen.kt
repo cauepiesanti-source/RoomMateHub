@@ -1,6 +1,8 @@
 package com.example.roommatehub.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -16,35 +18,22 @@ fun OwnerConfirmationScreen(vm: RequestsViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
-    var listingId by remember { mutableStateOf<String?>(null) }
+    val selectedByTab = remember { mutableStateMapOf<OwnerRequestsTab, String>() }
     var menu by remember { mutableStateOf(false) }
-    var pending by remember { mutableStateOf(true) }
+    var tab by remember { mutableStateOf(OwnerRequestsTab.PENDING) }
     var confirm by remember { mutableStateOf<Pair<InterestRow, Boolean>?>(null) }
     val now = requestClock()
-    val groups = (state as? RequestsState.Ready)?.rows.orEmpty()
-        .filter { it.serverDeadlineElapsed > now }
-        .groupBy { it.listingId }
-        .entries.sortedWith(
-            compareByDescending<Map.Entry<String, List<InterestRow>>> { entry ->
-                entry.value.count { it.status == InterestState.PENDING }
-            }.thenBy { it.value.first().title.lowercase(java.util.Locale.ROOT) }
-                .thenBy { it.key }
-        ).associate { it.key to it.value }
-    val selected = listingId?.takeIf { groups.containsKey(it) } ?: groups.keys.firstOrNull()
-    // Set the initial/default selection after loading, but preserve the user's
-    // choice on subsequent refreshes while that listing remains available.
-    LaunchedEffect(selected, busy, state) {
-        if (!busy && state is RequestsState.Ready && listingId != selected) {
-            listingId = selected
+    val groups = ownerRequestGroups((state as? RequestsState.Ready)?.rows.orEmpty(), tab, now)
+    val selected = selectedByTab[tab]?.takeIf { groups.containsKey(it) } ?: groups.keys.firstOrNull()
+    // Keep independent selections for the tabs; choose the most pending
+    // listing initially, and only fall back if the selected listing disappears.
+    LaunchedEffect(tab, selected, busy, state) {
+        if (!busy && state is RequestsState.Ready) {
+            if (selected == null) selectedByTab.remove(tab)
+            else if (selectedByTab[tab] != selected) selectedByTab[tab] = selected
         }
     }
-    val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(vm, lifecycle) {
-        while (true) {
-            kotlinx.coroutines.delay(60_000)
-            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) vm.refresh()
-        }
-    }
+    RequestsAutoRefresh(vm)
     confirm?.let { (row, approve) ->
         AlertDialog(onDismissRequest = { confirm = null },
             title = { Text(if (approve) "Aprovar solicitação?" else "Rejeitar solicitação?") },
@@ -56,9 +45,13 @@ fun OwnerConfirmationScreen(vm: RequestsViewModel) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = pending, onClick = { pending = true }, label = { Text("Pendentes") })
-                FilterChip(selected = !pending, onClick = { pending = false }, label = { Text("Histórico") })
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OwnerRequestsTab.entries.forEach { option ->
+                    FilterChip(selected = tab == option,
+                        onClick = { menu = false; tab = option },
+                        label = { Text(option.label) })
+                }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -77,22 +70,23 @@ fun OwnerConfirmationScreen(vm: RequestsViewModel) {
                         OutlinedButton(onClick = { menu = true }, enabled = groups.isNotEmpty()) {
                             Text(selected?.let { id ->
                                 val rows = groups.getValue(id)
-                                "${rows.first().title} (${rows.count { it.status == InterestState.PENDING }})"
-                            } ?: "Nenhum anúncio com solicitações")
+                                ownerListingLabel(rows, tab, includeLocality = false)
+                            } ?: tab.emptyMessage)
                         }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             groups.forEach { (id, rows) ->
                                 DropdownMenuItem(
-                                    text = { Text("${rows.first().title} · ${rows.first().locality} (${rows.count { it.status == InterestState.PENDING }})") },
-                                    onClick = { listingId = id; menu = false }
+                                    text = { Text(ownerListingLabel(rows, tab, includeLocality = true)) },
+                                    onClick = { selectedByTab[tab] = id; menu = false }
                                 )
                             }
                         }
                     }
                 }
-                val rows = selected?.let { groups[it] }.orEmpty().filter { (it.status == InterestState.PENDING) == pending }
-                    .let { if (pending) it.sortedBy { row -> row.createdAt } else it.sortedByDescending { row -> row.closedAt ?: row.decidedAt } }
-                if (rows.isEmpty()) item { Text(if (pending) "Nenhuma pendência para este anúncio." else "Nenhuma decisão no histórico.") }
+                val rows = selected?.let { groups[it] }.orEmpty()
+                    .let { if (tab == OwnerRequestsTab.PENDING) it.sortedBy { row -> row.createdAt }
+                        else it.sortedByDescending { row -> row.closedAt ?: row.decidedAt ?: row.createdAt } }
+                if (rows.isEmpty()) item { Text(tab.emptyMessage) }
                 items(rows, key = { it.requestId + it.generationId }) { row ->
                     OwnerInterestCard(row, busy, onDecision = { confirm = row to it })
                 }

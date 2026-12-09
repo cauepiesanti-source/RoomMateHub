@@ -64,7 +64,9 @@ class ListingsFeedViewModel(
         val service = interests ?: return
         interestLock.withLock {
             _interestLoading.value = true
-            _interestStates.value = emptyMap()
+            // Retain confirmed labels during a normal refresh; actions remain
+            // disabled while a query is in flight. Unknown/new IDs stay disabled.
+            _interestStates.value = _interestStates.value.filterKeys { it in listingIds }
             try {
                 _interestStates.value = service.states(viewerId, listingIds)
                 _interestMessage.value = null
@@ -72,6 +74,7 @@ class ListingsFeedViewModel(
                 throw error
             } catch (error: Exception) {
                 Log.w("InterestRequests", "Falha ao consultar solicitações", error)
+                _interestStates.value = emptyMap()
                 _interestMessage.value = "Não foi possível consultar suas solicitações."
             } finally {
                 _interestLoading.value = false

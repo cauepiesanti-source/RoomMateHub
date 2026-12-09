@@ -36,6 +36,7 @@ import com.example.roommatehub.utils.components.InfoItem
 import com.example.roommatehub.utils.components.PagerIndicator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import java.math.BigDecimal
@@ -74,14 +75,17 @@ fun ListingsFeedScreen(
     LaunchedEffect(vm, listingIds, fromCache, lifecycle) {
         if (!ownOnly && listingIds.isNotEmpty() && !fromCache) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // No polling after successful reads. Retry only when the
-                // initial read or a subsequent manifestation is unconfirmed.
+                // Normal reads every minute; wake sooner on an ambiguous
+                // manifestation and use bounded exponential retry on errors.
                 var retryDelay = 5_000L
                 while (true) {
                     vm.refreshInterests(listingIds)
                     if (vm.interestMessage.value == null) {
                         retryDelay = 5_000L
-                        vm.interestMessage.filterNotNull().first()
+                        val failure = withTimeoutOrNull(60_000L) {
+                            vm.interestMessage.filterNotNull().first()
+                        }
+                        if (failure == null) continue
                     }
                     delay(retryDelay)
                     retryDelay = (retryDelay * 2).coerceAtMost(60_000L)
@@ -246,8 +250,9 @@ fun ListingsFeedScreen(
                             interestLabel = if (!ownOnly) {
                                 when {
                                     interestBusy == listing.id -> "Enviando interesse..."
+                                    interestStates[listing.id] != null -> interestStates[listing.id]?.label
                                     interestLoading -> "Consultando interesse..."
-                                    else -> interestStates[listing.id]?.label ?: "Status indisponível"
+                                    else -> "Status indisponível"
                                 }
                             } else null,
                             onInterest = if (!ownOnly && !current.fromCache &&
