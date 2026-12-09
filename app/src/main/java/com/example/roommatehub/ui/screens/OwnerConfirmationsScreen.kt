@@ -73,6 +73,11 @@ fun OwnerConfirmationScreen(vm: RequestsViewModel) {
             is RequestsState.Failed -> item { Text(current.message, color = MaterialTheme.colorScheme.error) }
             is RequestsState.Ready -> {
                 item {
+                    if (tab != OwnerRequestsTab.PENDING) {
+                        Text("Edifício", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(4.dp))
+                    }
                     Box {
                         OutlinedButton(onClick = { menu = true }, enabled = groups.isNotEmpty()) {
                             Text(selected?.let { id ->
